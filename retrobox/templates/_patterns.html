@@ -138,7 +138,7 @@
   </span>
   <span class="rb-game__name">{% if g.favorite %}<span class="rb-game__star" aria-label="Favorito">★</span> {% endif %}{{ g.display }}</span>
   <span class="rb-game__meta">
-    <span class="rb-tag">{{ g.system }}</span>
+    <span class="rb-tag">{{ g.system | console }}</span>
     {% if not g.in_list %}<span class="rb-badge rb-badge--warning">fora da lista</span>{% endif %}
   </span>
 </a>

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from textwrap import dedent
 
 # Versao do design system. Ao mudar, registre em retrobox/design/CHANGELOG.md (regras: DESIGN.md, secao 8).
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 
 # Classes descontinuadas: classe -> o que usar no lugar. Continuam funcionando por uma versao MENOR;
 # o teste falha se uma tela ainda as usa, e a classe sai do CSS na proxima versao MAIOR.
@@ -152,17 +152,17 @@ COMPONENTS = [
     Entry(
         "tag", "componente", "Tag (categoria)",
         "Diz a que GRUPO algo pertence. Neutra e arredondada; pode ser clicável para filtrar.",
-        use=["Sistema do jogo, pasta de mídia, favorito.", "Filtros liga/desliga (aria-pressed)."],
+        use=["Console do jogo (pelo nome, nunca pelo código da pasta), favorito.", "Filtros liga/desliga (aria-pressed), com contagem em rb-tag__count."],
         avoid=["Para estado ou resultado: use Badge.", "Como botão de ação: use Botão."],
         classes=["rb-tag"],
         examples=[
             Example("Rótulo", """
-                <span class="rb-tag">SFC</span> <span class="rb-tag">★ favorito</span>
+                <span class="rb-tag">Super Nintendo</span> <span class="rb-tag">★ favorito</span>
             """),
-            Example("Filtro", """
-                <button type="button" class="rb-tag" aria-pressed="true">GBA</button>
-                <button type="button" class="rb-tag" aria-pressed="false">MD</button>
-                <button type="button" class="rb-tag" aria-pressed="false">PS</button>
+            Example("Filtro com contagem", """
+                <button type="button" class="rb-tag" aria-pressed="true"><strong>Game Boy Advance</strong> <span class="rb-tag__count">40</span></button>
+                <button type="button" class="rb-tag" aria-pressed="false"><strong>Mega Drive</strong> <span class="rb-tag__count">40</span></button>
+                <button type="button" class="rb-tag" aria-pressed="false"><strong>PlayStation</strong> <span class="rb-tag__count">0</span></button>
             """),
         ],
     ),

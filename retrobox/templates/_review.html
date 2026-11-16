@@ -5,7 +5,7 @@
   </h2>
   <dl class="rb-facts">
     <dt>Arquivo</dt><dd>{{ a.original_name }} <span class="rb-text-muted">({{ '%.1f' % size_mb }} MB)</span></dd>
-    <dt>Sistema</dt><dd>{% if system %}{{ system.name }} <span class="rb-tag">{{ system.folder }}</span>{% else %}não identificado{% endif %}</dd>
+    <dt>Console</dt><dd>{% if system %}{{ system.name }} <span class="rb-text-muted rb-text-small">· pasta <code>{{ system.folder }}/</code></span>{% else %}não identificado{% endif %}</dd>
     {% if a.inner_name and a.inner_name != a.original_name %}<dt>ROM no zip</dt><dd>{{ a.inner_name }}</dd>{% endif %}
     {% if a.title %}<dt>Título interno</dt><dd>{{ a.title }}</dd>{% endif %}
   </dl>

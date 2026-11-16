@@ -6,10 +6,10 @@
   <a class="rb-btn" href="/add">Adicionar jogos</a>
 {% endcall %}
 <section class="rb-card rb-stack">
-  <nav class="rb-row" aria-label="Sistemas">
-    <a href="?{{ qs(system='', page=1) }}" class="rb-tag{{ ' is-on' if not system }}"{{ ' aria-current="true"'|safe if not system }}>Todos {{ total_all }}</a>
+  <nav class="rb-row" aria-label="Consoles">
+    <a href="?{{ qs(system='', page=1) }}" class="rb-tag{{ ' is-on' if not system }}"{{ ' aria-current="true"'|safe if not system }}><strong>Todos</strong> <span class="rb-tag__count">{{ total_all }}</span></a>
     {% for k, v in summary.items() %}
-      <a href="?{{ qs(system=k, page=1) }}" class="rb-tag{{ ' is-on' if system == k }}"{{ ' aria-current="true"'|safe if system == k }} title="{{ systems[k].name }}">{{ k }} {{ v }}</a>
+      <a href="?{{ qs(system=k, page=1) }}" class="rb-tag{{ ' is-on' if system == k }}"{{ ' aria-current="true"'|safe if system == k }} title="{{ systems[k].name }} · pasta {{ k }}/"><strong>{{ k | console }}</strong> <span class="rb-tag__count">{{ v }}</span></a>
     {% endfor %}
   </nav>
   <form class="rb-row" method="get" role="search">

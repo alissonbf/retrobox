@@ -38,6 +38,8 @@ PAGE_SIZE = 60
 app = FastAPI(title="RetroBox")
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
+# {{ "SFC" | console }} -> "Super Nintendo": as telas mostram o console, nao o codigo da pasta
+templates.env.filters["console"] = lambda code: SYSTEMS[code].label if code in SYSTEMS else code
 
 
 def fmt_size(n: int) -> str:

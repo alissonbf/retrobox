@@ -15,23 +15,28 @@ class System:
     name: str            # nome amigavel
     exts: tuple[str, ...]  # extensoes da ROM (minusculas, com ponto)
     container: str       # "zip" = guardar zipado (padrao do cartao), "raw" = arquivo solto, "asis" = como veio
+    short: str = ""      # nome curto do console, para etiquetas e filtros (o codigo da pasta confunde)
+
+    @property
+    def label(self) -> str:
+        return self.short or self.name
 
 
 SYSTEMS: dict[str, System] = {
     s.folder: s
     for s in [
-        System("FC", "Nintendo NES / Famicom", (".nes", ".fds", ".unf", ".unif"), "zip"),
-        System("SFC", "Super Nintendo", (".sfc", ".smc", ".swc", ".fig"), "zip"),
-        System("GB", "Game Boy", (".gb",), "zip"),
-        System("GBC", "Game Boy Color", (".gbc",), "zip"),
-        System("GBA", "Game Boy Advance", (".gba",), "zip"),
-        System("MD", "Mega Drive / Genesis", (".md", ".gen", ".smd", ".bin"), "zip"),
-        System("GG", "Game Gear", (".gg",), "zip"),
-        System("PCE", "PC Engine / TurboGrafx-16", (".pce",), "zip"),
-        System("NGPC", "Neo Geo Pocket (Color)", (".ngp", ".ngc"), "zip"),
-        System("ATARI", "Atari 2600", (".a26",), "raw"),
-        System("PS", "PlayStation", (".img", ".iso", ".bin"), "raw"),
-        System("MAME", "Arcade (FBA / MAME 2000)", (".zip",), "asis"),
+        System("FC", "Nintendo NES / Famicom", (".nes", ".fds", ".unf", ".unif"), "zip", "Nintendo (NES)"),
+        System("SFC", "Super Nintendo", (".sfc", ".smc", ".swc", ".fig"), "zip", "Super Nintendo"),
+        System("GB", "Game Boy", (".gb",), "zip", "Game Boy"),
+        System("GBC", "Game Boy Color", (".gbc",), "zip", "Game Boy Color"),
+        System("GBA", "Game Boy Advance", (".gba",), "zip", "Game Boy Advance"),
+        System("MD", "Mega Drive / Genesis", (".md", ".gen", ".smd", ".bin"), "zip", "Mega Drive"),
+        System("GG", "Game Gear", (".gg",), "zip", "Game Gear"),
+        System("PCE", "PC Engine / TurboGrafx-16", (".pce",), "zip", "PC Engine"),
+        System("NGPC", "Neo Geo Pocket (Color)", (".ngp", ".ngc"), "zip", "Neo Geo Pocket"),
+        System("ATARI", "Atari 2600", (".a26",), "raw", "Atari 2600"),
+        System("PS", "PlayStation", (".img", ".iso", ".bin"), "raw", "PlayStation"),
+        System("MAME", "Arcade (FBA / MAME 2000)", (".zip",), "asis", "Arcade"),
     ]
 }
 

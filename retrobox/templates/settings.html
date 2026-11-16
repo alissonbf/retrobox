@@ -18,7 +18,7 @@
   {% elif summary %}
     <div class="rb-stack">
       <p class="rb-text-muted rb-text-small">Jogos no cartão, por sistema:</p>
-      <nav class="rb-row" aria-label="Sistemas">{% for k, v in summary.items() %}<a class="rb-tag" href="/games?system={{ k }}">{{ k }} {{ v }}</a>{% endfor %}</nav>
+      <nav class="rb-row" aria-label="Consoles">{% for k, v in summary.items() %}<a class="rb-tag" href="/games?system={{ k }}" title="pasta {{ k }}/"><strong>{{ k | console }}</strong> <span class="rb-tag__count">{{ v }}</span></a>{% endfor %}</nav>
     </div>
   {% endif %}
 </section>

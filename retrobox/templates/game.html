@@ -22,7 +22,7 @@
       {% if g.covers|length > 1 %}<figcaption class="rb-cover__caption">+{{ g.covers|length - 1 }} imagem(ns) extra</figcaption>{% endif %}
     </figure>
     <dl class="rb-facts">
-      <dt>Sistema</dt><dd>{{ system.name }} <span class="rb-tag">{{ g.system }}</span></dd>
+      <dt>Console</dt><dd>{{ system.name }} <span class="rb-text-muted rb-text-small">· pasta <code>{{ g.system }}/</code></span></dd>
       <dt>Arquivo</dt><dd><code>{{ g.rel }}</code></dd>
       <dt>Tamanho</dt><dd>{{ size }}</dd>
       <dt>Nome (2º idioma)</dt><dd>{{ g.cn or '—' }}</dd>

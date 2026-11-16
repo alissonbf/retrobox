@@ -25,7 +25,7 @@
     {% for s in rows %}
       <tr>
         <td><label class="rb-check"><input type="checkbox" name="rel" value="{{ s.rel }}" aria-label="Selecionar {{ s.name }}"></label></td>
-        <td>{% if s.game %}<a href="/game/{{ s.game.system }}/{{ s.game.filename | urlencode }}">{{ s.game.display }}</a> <span class="rb-tag">{{ s.game.system }}</span>
+        <td>{% if s.game %}<a href="/game/{{ s.game.system }}/{{ s.game.filename | urlencode }}">{{ s.game.display }}</a> <span class="rb-tag">{{ s.game.system | console }}</span>
             {% else %}{{ p.level_badge("warn", "sem jogo") }}{% endif %}</td>
         <td><code>{{ s.rel[7:] }}</code></td>
         <td>{{ s.kind }}</td>

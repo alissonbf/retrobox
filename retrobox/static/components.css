@@ -141,6 +141,8 @@
 a.rb-tag, button.rb-tag { cursor: pointer; }
 a.rb-tag:hover, button.rb-tag:hover { border-color: var(--color-border-strong); }
 .rb-tag:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* contagem dentro da tag ("Game Boy 40"): mais leve que o nome, mas com a mesma cor (contraste garantido) */
+.rb-tag__count { font-weight: var(--font-weight-regular); font-variant-numeric: tabular-nums; }
 .rb-tag.is-on, .rb-tag[aria-pressed="true"] {
   color: var(--color-on-action); background: var(--color-action); border-color: var(--color-action);
 }

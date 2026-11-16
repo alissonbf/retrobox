@@ -4,6 +4,11 @@ Versão no formato MAIOR.MENOR.CORREÇÃO (a regra de cada número está no DESI
 A versão mais recente fica em cima e precisa ser igual a `VERSION` em `retrobox/design/catalog.py`
 (o teste `tests/test_governance.py` confere).
 
+## 1.1.0 — 2026-11-16
+
+- Adicionado: parte `rb-tag__count` na Tag, para a contagem ("Game Boy 40") com contraste certo também na tag selecionada.
+- Mudado: etiquetas e filtros mostram o nome do console ("Super Nintendo") em vez do código da pasta ("SFC"); o código aparece só como "pasta SFC/" na ficha do jogo.
+
 ## 1.0.1 — 2026-11-16
 
 - Mudado: as fontes Press Start 2P e Silkscreen são servidas pelo app (`static/fonts/`, licença SIL OFL 1.1); o app não depende mais do Google Fonts e funciona sem internet.

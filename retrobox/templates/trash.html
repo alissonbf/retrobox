@@ -11,7 +11,7 @@
       <tbody>
       {% for e in entries %}
         <tr>
-          <td><strong>{{ e.label }}</strong> {% if e.system %}<span class="rb-tag">{{ e.system }}</span>{% endif %}
+          <td><strong>{{ e.label }}</strong> {% if e.system %}<span class="rb-tag">{{ e.system | console }}</span>{% endif %}
             <details class="rb-details"><summary>{{ e.files|length }} arquivo{{ 's' if e.files|length != 1 }}</summary>
               <ul class="rb-details__list">{% for f in e.files %}<li><code>{{ f }}</code></li>{% endfor %}</ul></details></td>
           <td>{{ e.kind }}</td>
