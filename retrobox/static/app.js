@@ -1,0 +1,44 @@
+// Envia formularios via fetch e troca o HTML do alvo (sem dependencias externas).
+async function send(form, url, target) {
+  const btn = form.querySelector('button[type=submit]');
+  const label = btn && btn.textContent;
+  if (btn && url === form.action) { btn.disabled = true; btn.textContent = 'Aguarde…'; }
+  try {
+    const res = await fetch(url, { method: 'POST', body: new FormData(form) });
+    target.innerHTML = await res.text();
+  } catch (e) {
+    target.innerHTML = '<section class="card"><ul class="checks"><li class="error">Falha de conexão com o app: ' + e + '</li></ul></section>';
+  } finally {
+    if (btn && btn.isConnected) { btn.textContent = label; btn.disabled = false; }
+  }
+}
+
+document.addEventListener('submit', (ev) => {
+  const form = ev.target;
+  if (!form.dataset.target) return;
+  ev.preventDefault();
+  if (form.id === 'apply') {
+    // grava: substitui a area inteira de resultado
+    send(form, form.action, document.querySelector('#result'));
+  } else {
+    send(form, form.action, document.querySelector(form.dataset.target));
+  }
+});
+
+// Ao mudar nome/emulador/opcoes, recalcula a previa do que vai mudar.
+let timer;
+document.addEventListener('input', (ev) => {
+  const form = ev.target.form;
+  if (!form || !form.dataset.review) return;
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    const res = await fetch(form.dataset.review, { method: 'POST', body: new FormData(form) });
+    const html = await res.text();
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    // troca so a lista de mudancas e o botao, preservando o foco no campo
+    const cur = form.querySelector('.plan-box');
+    const neu = tmp.querySelector('.plan-box');
+    if (cur && neu) cur.replaceWith(neu);
+  }, 300);
+});

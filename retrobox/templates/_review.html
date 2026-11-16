@@ -1,0 +1,64 @@
+<section class="card">
+  <h2>Análise
+    <span class="badge {{ a.status }}">{% if a.status == 'ok' %}Deve funcionar{% elif a.status == 'warn' %}Provavelmente funciona{% else %}Não vai funcionar{% endif %}</span>
+  </h2>
+  <dl class="facts">
+    <dt>Arquivo</dt><dd>{{ a.original_name }} <span class="muted">({{ '%.1f' % size_mb }} MB)</span></dd>
+    <dt>Sistema</dt><dd>{% if system %}{{ system.name }} <span class="tag">{{ system.folder }}</span>{% else %}não identificado{% endif %}</dd>
+    {% if a.inner_name and a.inner_name != a.original_name %}<dt>ROM no zip</dt><dd>{{ a.inner_name }}</dd>{% endif %}
+    {% if a.title %}<dt>Título interno</dt><dd>{{ a.title }}</dd>{% endif %}
+  </dl>
+  <ul class="checks">
+    {% for c in a.checks %}<li class="{{ c.level }}">{{ c.msg }}</li>{% endfor %}
+  </ul>
+</section>
+
+{% if a.status != 'error' %}
+<section class="card">
+  <h2>Gravar no cartão</h2>
+  <div class="split">
+    <div class="cover">
+      {% if has_cover %}
+        <img src="/jobs/{{ job_id }}/cover.png?t={{ range(100000) | random }}" width="320" height="240" alt="Prévia da capa 320x240">
+        <p class="muted">320×240, PNG</p>
+      {% else %}
+        <div class="nocover">Sem capa</div>
+        {% if cover_error %}<p class="error-text">{{ cover_error }}</p>{% endif %}
+      {% endif %}
+    </div>
+    <form id="apply" action="/apply/{{ job_id }}" data-review="/review/{{ job_id }}" method="post" data-target="#result-final">
+      <label>Nome do arquivo
+        <input name="stem" value="{{ form.stem }}" required>
+      </label>
+      <label>Nome no menu
+        <input name="display" value="{{ form.display }}">
+      </label>
+      {% if cores|length > 1 %}
+      <label>Emulador
+        <select name="core">
+          <option value="" {% if not form.core %}selected{% endif %}>Padrão do aparelho</option>
+          {% for name, file in cores %}<option value="{{ file }}" {% if form.core == file %}selected{% endif %}>{{ name }} ({{ file }})</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <label class="inline"><input type="checkbox" name="update_allfiles" value="1" {% if form.update_allfiles %}checked{% endif %}> Atualizar também o índice geral (allfiles.lst)</label>
+      <label class="inline"><input type="checkbox" name="overwrite" value="1" {% if form.overwrite %}checked{% endif %}> Substituir se já existir</label>
+
+      <div class="plan-box">
+      {% if plan %}
+        <h3>O que vai mudar</h3>
+        {% if plan.errors %}
+          <ul class="checks">{% for e in plan.errors %}<li class="error">{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+        <ul class="plan">
+          {% for ch in plan.changes %}<li><span class="tag {{ ch.action }}">{{ ch.action }}</span> <code>{{ ch.rel }}</code> <span class="muted">{{ ch.desc }}</span></li>{% endfor %}
+        </ul>
+        <p class="muted">Os arquivos alterados são copiados para um backup antes.</p>
+      {% endif %}
+      <button type="submit" {% if not plan or not plan.ok %}disabled{% endif %}>Gravar no cartão</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endif %}
+<div id="result-final"></div>

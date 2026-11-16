@@ -1,0 +1,9 @@
+<section class="card done">
+  <h2>Pronto! <span class="badge ok">Gravado</span></h2>
+  <ul class="plan">
+    {% for ch in plan.changes %}<li><span class="tag {{ ch.action }}">{{ ch.action }}</span> <code>{{ ch.rel }}</code></li>{% endfor %}
+  </ul>
+  {% if backup %}<p class="muted">Backup dos arquivos anteriores: <code>{{ backup }}</code></p>{% endif %}
+  <p>Ejete o cartão com segurança antes de tirar do computador.</p>
+  <p><a href="/">Adicionar outro jogo</a></p>
+</section>
