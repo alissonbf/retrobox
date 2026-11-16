@@ -19,6 +19,9 @@ Webapp local para gerenciar os jogos do **R36S (clone HiChip, frontend icube)**.
   Na página do jogo dá para enviar um save/state (é renomeado e colocado na pasta certa; `.srm` vira `.sav`).
 - **Backup**: baixa um `.zip` com saves, states, listas e configurações (sem ROMs) e restaura a partir dele,
   mostrando antes o que muda. A restauração só grava esses caminhos.
+- **Aparelho**: edita o `cubegm/setting.xml` — idioma do menu, volume, brilho, retomar o último jogo
+  e os atalhos durante o jogo. Só os valores alterados mudam no arquivo (o resto fica byte a byte igual),
+  conflitos de atalho são bloqueados e o resultado é validado antes de gravar.
 - **Lixeira**: tudo que é excluído vai para `data/trash/` (no computador) e pode ser restaurado,
   inclusive as linhas das listas.
 

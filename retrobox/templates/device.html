@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Aparelho · RetroBox{% endblock %}
+{% block content %}
+{% if error %}
+<section class="card"><ul class="checks"><li class="error">{{ error }}</li></ul></section>
+{% else %}
+<form method="post" action="/device">
+  <section class="card">
+    <h2>Geral</h2>
+    <label>Idioma do menu
+      <select name="language">
+        {% for i, raw, pt in s.languages %}<option value="{{ i }}" {{ 'selected' if i == s.language }}>{{ pt }}{% if pt != raw %} ({{ raw }}){% endif %}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Volume <output id="vol-out">{{ s.volume }}</output>
+      <input type="range" name="volume" min="0" max="100" value="{{ s.volume }}" oninput="document.getElementById('vol-out').value=this.value">
+    </label>
+    <label>Brilho da tela <output id="light-out">{{ s.light }}</output>
+      <input type="range" name="light" min="10" max="100" value="{{ s.light }}" oninput="document.getElementById('light-out').value=this.value">
+    </label>
+    <label>Retomar o último jogo ao ligar
+      <select name="autorestore">
+        {% for v, label in autorestore.items() %}<option value="{{ v }}" {{ 'selected' if v == s.autorestore }}>{{ label }}</option>{% endfor %}
+        {% if s.autorestore not in autorestore %}<option value="{{ s.autorestore }}" selected>Valor atual ({{ s.autorestore }})</option>{% endif %}
+      </select>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Atalhos durante o jogo</h2>
+    <p class="muted">FN é o botão de função do aparelho. Combinações marcadas como "não testado" não aparecem no cartão original.</p>
+    {% for key, label in hotkeys.items() %}
+    <label>{{ label }}
+      <select name="{{ key }}">
+        {% for v in confirmed %}<option value="{{ v }}" {{ 'selected' if s.hotkeys[key] == v }}>{{ 'Desativado' if v == 'DISABLE' else v }}</option>{% endfor %}
+        <optgroup label="Não testado">
+          {% for v in untested %}<option value="{{ v }}" {{ 'selected' if s.hotkeys[key] == v }}>{{ v }}</option>{% endfor %}
+        </optgroup>
+        {% if s.hotkeys[key] not in confirmed and s.hotkeys[key] not in untested %}
+          <option value="{{ s.hotkeys[key] }}" selected>{{ s.hotkeys[key] }} (atual)</option>
+        {% endif %}
+      </select>
+    </label>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <button type="submit">Revisar mudanças</button>
+    <p class="muted small">Antes de gravar, o app mostra o que muda e guarda uma cópia do setting.xml atual no backup.</p>
+  </section>
+</form>
+{% endif %}
+{% endblock %}

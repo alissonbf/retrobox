@@ -22,6 +22,7 @@ from .backup import backup_files, make_backup, plan_restore_backup
 from .card import Card, Game, Plan, sanitize_stem, trash_entries
 from .maintenance import MAX_ITEMS, plan_fix, scan
 from . import media as mediamod
+from . import settings as settingsmod
 from .savefiles import is_save_path, list_saves, plan_delete_saves, plan_upload_save
 from .cover import make_cover
 from .systems import SYSTEMS
@@ -552,6 +553,36 @@ def media_to_bgm(request: Request, rel: str = Form(...), confirm: str | None = F
                         {"rel": rel}, "Copiar para BGM", tab="media")
     card.apply(plan, BACKUPS, TRASH)
     return _done(request, plan, "Música do menu atualizada", [("Ver música do menu", "/media?cat=BGM")], tab="media")
+
+
+# ------------------------------------------------------------------ aparelho (setting.xml)
+@app.get("/device", response_class=HTMLResponse)
+def device_page(request: Request):
+    card = ready_card()
+    s, err = settingsmod.load(card)
+    return page(request, "device.html", {
+        "tab": "device", "s": s, "error": err, "hotkeys": settingsmod.HOTKEYS,
+        "confirmed": settingsmod.HOTKEY_CONFIRMED, "untested": settingsmod.HOTKEY_UNTESTED,
+        "autorestore": settingsmod.AUTORESTORE,
+    })
+
+
+@app.post("/device", response_class=HTMLResponse)
+async def device_save(request: Request):
+    card = ready_card()
+    form = await request.form()
+    try:
+        language, volume, light = int(form.get("language", -1)), int(form.get("volume", -1)), int(form.get("light", -1))
+    except ValueError:
+        raise HTTPException(400, "Valores inválidos.")
+    hotkeys = {k: str(form[k]) for k in settingsmod.HOTKEYS if k in form}
+    autorestore = str(form.get("autorestore", ""))
+    plan = settingsmod.plan_save(card, language, volume, light, autorestore, hotkeys)
+    if not form.get("confirm"):
+        hidden = {"language": language, "volume": volume, "light": light, "autorestore": autorestore, **hotkeys}
+        return _confirm(request, plan, "Configurações do aparelho", "/device", "/device", hidden, "Gravar", tab="device")
+    card.apply(plan, BACKUPS, TRASH)
+    return _done(request, plan, "Configurações gravadas", [("Voltar", "/device")], tab="device")
 
 
 # ------------------------------------------------------------------ lixeira

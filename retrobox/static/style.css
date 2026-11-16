@@ -152,3 +152,7 @@ table.media details { display: inline-block; }
 table.media details[open] { display: block; margin-bottom: 6px; }
 table.media details input { width: 240px; margin-top: 0; }
 button.link { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 400; text-decoration: underline; cursor: pointer; }
+
+/* ---------- aparelho */
+input[type=range] { display: block; width: 100%; max-width: 420px; margin-top: 6px; accent-color: var(--accent); }
+label output { font-weight: 600; color: var(--accent); margin-left: 6px; }

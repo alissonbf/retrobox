@@ -25,7 +25,7 @@ def main() -> None:
         shutil.rmtree(dst)
     (dst / "cubegm" / "cores").mkdir(parents=True)
     for rel in ["cubegm/allfiles.lst", "cubegm/favorites.lst", "cubegm/recent.lst",
-                "cubegm/cores/config.xml", "cubegm/cores/filelist.xml"]:
+                "cubegm/cores/config.xml", "cubegm/cores/filelist.xml", "cubegm/setting.xml"]:
         if (src / rel).is_file():
             shutil.copy2(src / rel, dst / rel)
 
