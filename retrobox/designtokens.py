@@ -7,7 +7,7 @@ Fluxo: retrobox/design/tokens.json  --(scripts/build_tokens.py)-->  retrobox/sta
 - Semanticos apontam para primitivos com "{caminho}" e viram var(--...):
   "color-action": "{color.magenta.500}" -> --color-action: var(--color-magenta-500).
 - O tema claro e o padrao; o escuro vale pelo sistema (prefers-color-scheme) ou por
-  data-theme="dark" no <html>. data-theme="light" forca o claro.
+  data-theme="dark" (no <html> ou em qualquer elemento). data-theme="light" forca o claro.
 """
 
 from __future__ import annotations
@@ -83,18 +83,19 @@ def build_css(tokens: dict | None = None) -> str:
             lines.append(f"{indent}  --{name}: {to_css_value(value)};")
         lines.append(f"{indent}}}")
 
+    # Os semanticos "shared" (frame, focus-ring...) usam cores do tema, entao sao repetidos em
+    # cada bloco de tema: uma variavel com var() e resolvida no elemento onde e declarada.
+    shared = t["semantic"]["shared"]
     lines.append("/* ---------- semanticos: para que serve ---------- */")
-    block(":root", t["semantic"]["shared"])
-    lines.append("")
-    lines.append("/* tema claro (padrao) */")
-    block(":root", {**t["semantic"]["light"], "color-scheme": "light"})
+    lines.append("/* tema claro (padrao); [data-theme] vale em qualquer elemento, nao so no <html> */")
+    block(':root, [data-theme="light"]', {**shared, **t["semantic"]["light"], "color-scheme": "light"})
     lines.append("")
     lines.append("/* tema escuro: pelo sistema, a menos que o usuario force o claro */")
     lines.append("@media (prefers-color-scheme: dark) {")
-    block(':root:not([data-theme="light"])', {**t["semantic"]["dark"], "color-scheme": "dark"}, "  ")
+    block(':root:not([data-theme="light"])', {**shared, **t["semantic"]["dark"], "color-scheme": "dark"}, "  ")
     lines.append("}")
-    lines.append("/* tema escuro forcado */")
-    block(':root[data-theme="dark"]', {**t["semantic"]["dark"], "color-scheme": "dark"})
+    lines.append("/* tema escuro forcado (na pagina toda ou num trecho) */")
+    block('[data-theme="dark"]', {**shared, **t["semantic"]["dark"], "color-scheme": "dark"})
     lines.append("")
     css = "\n".join(lines) + "\n"
     # color-scheme nao e variavel: corrige a linha gerada

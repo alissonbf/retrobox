@@ -91,7 +91,8 @@
 }
 
 /* ---------- semanticos: para que serve ---------- */
-:root {
+/* tema claro (padrao); [data-theme] vale em qualquer elemento, nao so no <html> */
+:root, [data-theme="light"] {
   --font-body: var(--font-family-body);
   --font-display: var(--font-family-display);
   --font-label: var(--font-family-label);
@@ -100,10 +101,6 @@
   --shadow-press: 0 var(--pixel) 0 0;
   --frame: 0 calc(-1 * var(--pixel)) 0 0 var(--color-border), 0 var(--pixel) 0 0 var(--color-border), calc(-1 * var(--pixel)) 0 0 0 var(--color-border), var(--pixel) 0 0 0 var(--color-border);
   --focus-ring: 0 0 0 3px var(--color-focus);
-}
-
-/* tema claro (padrao) */
-:root {
   --color-bg: var(--color-night-50);
   --color-surface: var(--color-white);
   --color-surface-sunken: var(--color-night-100);
@@ -136,6 +133,14 @@
 /* tema escuro: pelo sistema, a menos que o usuario force o claro */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --font-body: var(--font-family-body);
+    --font-display: var(--font-family-display);
+    --font-label: var(--font-family-label);
+    --font-mono: var(--font-family-mono);
+    --shadow-hard: var(--pixel) var(--pixel) 0 0 var(--color-shadow);
+    --shadow-press: 0 var(--pixel) 0 0;
+    --frame: 0 calc(-1 * var(--pixel)) 0 0 var(--color-border), 0 var(--pixel) 0 0 var(--color-border), calc(-1 * var(--pixel)) 0 0 0 var(--color-border), var(--pixel) 0 0 0 var(--color-border);
+    --focus-ring: 0 0 0 3px var(--color-focus);
     --color-bg: var(--color-night-950);
     --color-surface: var(--color-night-900);
     --color-surface-sunken: var(--color-night-990);
@@ -165,8 +170,16 @@
     color-scheme: dark;
   }
 }
-/* tema escuro forcado */
-:root[data-theme="dark"] {
+/* tema escuro forcado (na pagina toda ou num trecho) */
+[data-theme="dark"] {
+  --font-body: var(--font-family-body);
+  --font-display: var(--font-family-display);
+  --font-label: var(--font-family-label);
+  --font-mono: var(--font-family-mono);
+  --shadow-hard: var(--pixel) var(--pixel) 0 0 var(--color-shadow);
+  --shadow-press: 0 var(--pixel) 0 0;
+  --frame: 0 calc(-1 * var(--pixel)) 0 0 var(--color-border), 0 var(--pixel) 0 0 var(--color-border), calc(-1 * var(--pixel)) 0 0 0 var(--color-border), var(--pixel) 0 0 0 var(--color-border);
+  --focus-ring: 0 0 0 3px var(--color-focus);
   --color-bg: var(--color-night-950);
   --color-surface: var(--color-night-900);
   --color-surface-sunken: var(--color-night-990);

@@ -1,0 +1,236 @@
+/* Componentes base do design system do RetroBox (etapa 3).
+ *
+ * Regras (conferidas por tests/test_components.py):
+ * - Cor só por token semântico (--color-*, --frame, --shadow-*). Nada de hex, rgb() ou paleta crua (--color-magenta-500).
+ * - Espaço só pela escala (--space-*). Tamanho de fonte só pela escala (--font-size-*).
+ * - Tudo por classe com prefixo "rb-" (nunca por elemento), para conviver com o style.css antigo até a migração.
+ * - Nome das classes: bloco (rb-btn), variante (rb-btn--danger), parte (rb-field__label), estado (is-on, aria-*).
+ */
+
+/* ===================================================================== botão
+ * Anatomia: [ícone opcional] rótulo [indicador de carregando]
+ * Variantes: primária (padrão), secundária, fantasma, perigo. Tamanho: padrão e --sm.
+ * Estados: normal, hover, pressionado (afunda 1 pixel), foco, desabilitado, carregando (aria-busy).
+ */
+.rb-btn {
+  --btn-bg: var(--color-action);
+  --btn-bg-hover: var(--color-action-hover);
+  --btn-fg: var(--color-on-action);
+  --btn-shade: var(--color-action-shade);
+  --btn-border: transparent;
+
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--size-control);
+  padding: var(--space-2) var(--space-4);
+  margin-bottom: var(--pixel); /* espaço para a "base" do botão (sombra de pressionar) */
+  font: var(--font-weight-bold) var(--font-size-md) / var(--font-leading-tight) var(--font-body);
+  color: var(--btn-fg);
+  background: var(--btn-bg);
+  border: 2px solid var(--btn-border);
+  border-radius: var(--radius-none);
+  box-shadow: var(--shadow-press) var(--btn-shade);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--duration-fast), transform var(--duration-instant), box-shadow var(--duration-instant);
+}
+.rb-btn:hover { background: var(--btn-bg-hover); }
+.rb-btn:active { transform: translateY(var(--pixel)); box-shadow: none; }
+.rb-btn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+
+.rb-btn--secondary {
+  --btn-bg: var(--color-surface);
+  --btn-bg-hover: var(--color-surface-sunken);
+  --btn-fg: var(--color-text);
+  --btn-shade: var(--color-border-strong);
+  --btn-border: var(--color-border-strong);
+}
+.rb-btn--ghost {
+  --btn-bg: transparent;
+  --btn-bg-hover: var(--color-surface-sunken);
+  --btn-fg: var(--color-text);
+  --btn-shade: transparent;
+  margin-bottom: 0;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.rb-btn--ghost:active { transform: none; }
+.rb-btn--danger {
+  --btn-bg: var(--color-danger);
+  --btn-bg-hover: var(--color-danger);
+  --btn-fg: var(--color-on-danger);
+  --btn-shade: var(--color-danger-shade);
+}
+.rb-btn--danger:hover { filter: brightness(1.08); }
+.rb-btn--sm { min-height: 28px; padding: var(--space-1) var(--space-3); font-size: var(--font-size-sm); }
+
+.rb-btn:disabled, .rb-btn[aria-disabled="true"] {
+  opacity: .5; cursor: not-allowed; transform: none; filter: none;
+  background: var(--btn-bg);
+}
+.rb-btn[aria-busy="true"] { cursor: progress; }
+.rb-btn[aria-busy="true"]::after {
+  /* cursor piscando, como num terminal de 8 bits */
+  content: ""; width: var(--space-2); height: var(--space-2); background: currentColor;
+  animation: rb-blink .8s steps(1) infinite;
+}
+@keyframes rb-blink { 50% { opacity: 0; } }
+
+/* ===================================================================== campo de formulário
+ * Anatomia: rótulo, controle (input/select/textarea), dica, erro.
+ * Estados: normal, foco, inválido (aria-invalid), desabilitado.
+ */
+.rb-field { display: flex; flex-direction: column; gap: var(--space-1); margin: 0 0 var(--space-4); }
+.rb-field__label { font-weight: var(--font-weight-medium); font-size: var(--font-size-sm); color: var(--color-text); }
+.rb-field__hint { font-size: var(--font-size-xs); color: var(--color-text-muted); }
+.rb-field__error { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: var(--color-danger); }
+.rb-field__error::before { content: "✕ "; }
+
+.rb-input, .rb-select, .rb-textarea {
+  min-height: var(--size-control);
+  padding: var(--space-2) var(--space-3);
+  font: var(--font-size-md) / var(--font-leading-normal) var(--font-body);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  width: 100%; max-width: 100%; box-sizing: border-box;
+}
+.rb-textarea { min-height: calc(var(--size-control) * 3); resize: vertical; }
+.rb-input:focus-visible, .rb-select:focus-visible, .rb-textarea:focus-visible {
+  outline: none; border-color: var(--color-focus); box-shadow: var(--focus-ring);
+}
+.rb-input[aria-invalid="true"], .rb-select[aria-invalid="true"], .rb-textarea[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.rb-input:disabled, .rb-select:disabled, .rb-textarea:disabled {
+  background: var(--color-surface-sunken); color: var(--color-text-muted); cursor: not-allowed;
+}
+.rb-check { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; font-size: var(--font-size-md); }
+.rb-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-action); }
+.rb-check input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* ===================================================================== badge (STATUS)
+ * Diz o estado de algo: funciona, aviso, erro, info. Não é clicável.
+ * Fonte pixel (Silkscreen) em caixa alta: é aqui que o "tempero retrô" aparece nos dados.
+ */
+.rb-badge {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 2px var(--space-2);
+  font: var(--font-size-display-sm) / 1.4 var(--font-label);
+  text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
+  color: var(--color-info); background: var(--color-info-subtle);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.rb-badge--success { color: var(--color-success); background: var(--color-success-subtle); }
+.rb-badge--warning { color: var(--color-warning); background: var(--color-warning-subtle); }
+.rb-badge--danger  { color: var(--color-danger);  background: var(--color-danger-subtle); }
+.rb-badge--info    { color: var(--color-info);    background: var(--color-info-subtle); }
+
+/* ===================================================================== tag (CATEGORIA / FILTRO)
+ * Diz a que grupo algo pertence (SFC, GBA, favorito). Pode ser clicável para filtrar.
+ * Neutra de propósito: não compete com o badge de status.
+ */
+.rb-tag {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 2px var(--space-2);
+  font: var(--font-weight-medium) var(--font-size-xs) / 1.5 var(--font-body);
+  color: var(--color-text); background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border); border-radius: var(--radius-full);
+  text-decoration: none; white-space: nowrap;
+}
+a.rb-tag, button.rb-tag { cursor: pointer; }
+a.rb-tag:hover, button.rb-tag:hover { border-color: var(--color-border-strong); }
+.rb-tag:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.rb-tag.is-on, .rb-tag[aria-pressed="true"] {
+  color: var(--color-on-action); background: var(--color-action); border-color: var(--color-action);
+}
+
+/* ===================================================================== alerta
+ * Mensagem sobre a página inteira ou uma seção. Anatomia: título (opcional) + texto.
+ * Variantes iguais às do badge, pela mesma razão (sucesso, aviso, perigo, info).
+ * A barra lateral grossa (2 pixels) é o "pixel" do sistema.
+ */
+.rb-alert {
+  --alert-fg: var(--color-info);
+  --alert-bg: var(--color-info-subtle);
+  padding: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-4);
+  color: var(--color-text); background: var(--alert-bg);
+  border-left: calc(var(--pixel) * 2) solid var(--alert-fg);
+  font-size: var(--font-size-md);
+}
+.rb-alert__title { display: block; margin: 0 0 var(--space-1); font-weight: var(--font-weight-bold); color: var(--alert-fg); }
+.rb-alert--success { --alert-fg: var(--color-success); --alert-bg: var(--color-success-subtle); }
+.rb-alert--warning { --alert-fg: var(--color-warning); --alert-bg: var(--color-warning-subtle); }
+.rb-alert--danger  { --alert-fg: var(--color-danger);  --alert-bg: var(--color-danger-subtle); }
+
+/* ===================================================================== cartão
+ * Agrupa um assunto. Moldura de "cantos de pixel" (--frame) em vez de borda arredondada.
+ */
+.rb-card {
+  background: var(--color-surface); color: var(--color-text);
+  padding: var(--space-4) var(--space-5);
+  margin: var(--pixel) var(--pixel) var(--space-5);
+  box-shadow: var(--frame);
+}
+.rb-card--raised { box-shadow: var(--frame), var(--shadow-hard); }
+.rb-card__title {
+  margin: 0 0 var(--space-3);
+  font: var(--font-size-display-md) / 1.4 var(--font-display);
+  color: var(--color-title);
+}
+
+/* ===================================================================== tabela
+ * Para listas com várias colunas (saves, mídia, lote). O contêiner rola na horizontal
+ * em tela pequena, em vez de quebrar palavras no meio.
+ */
+.rb-table-wrap { overflow-x: auto; max-width: 100%; }
+.rb-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); color: var(--color-text); }
+.rb-table th {
+  text-align: left; padding: var(--space-2) var(--space-3);
+  font: var(--font-size-display-sm) / 1.4 var(--font-label); text-transform: uppercase; letter-spacing: .04em;
+  color: var(--color-text-muted); border-bottom: 2px solid var(--color-border-strong);
+  white-space: nowrap;
+}
+.rb-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+.rb-table tbody tr:hover { background: var(--color-surface-sunken); }
+.rb-table .rb-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rb-table .rb-nowrap { white-space: nowrap; }
+
+/* ===================================================================== abas
+ * Navegação entre telas irmãs. A aba atual usa aria-current="page" (o leitor de tela anuncia).
+ */
+.rb-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.rb-tabs__item {
+  padding: var(--space-2) var(--space-3);
+  font-weight: var(--font-weight-medium); font-size: var(--font-size-sm);
+  color: var(--color-text-muted); text-decoration: none;
+  border-bottom: var(--pixel) solid transparent;
+}
+.rb-tabs__item:hover { color: var(--color-text); border-bottom-color: var(--color-border-strong); }
+.rb-tabs__item:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.rb-tabs__item[aria-current="page"] { color: var(--color-text); border-bottom-color: var(--color-action); }
+
+/* ===================================================================== paginação
+ * Anterior · 1 2 [3] 4 … 9 · Próxima. A página atual usa aria-current="page".
+ */
+.rb-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--font-size-sm); }
+.rb-pagination__item {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--size-control); min-height: var(--size-control); padding: 0 var(--space-2); box-sizing: border-box;
+  color: var(--color-text); background: var(--color-surface); text-decoration: none;
+  border: 2px solid var(--color-border);
+}
+a.rb-pagination__item:hover { border-color: var(--color-border-strong); }
+.rb-pagination__item:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.rb-pagination__item[aria-current="page"] {
+  color: var(--color-on-action); background: var(--color-action); border-color: var(--color-action); font-weight: var(--font-weight-bold);
+}
+.rb-pagination__item[aria-disabled="true"] { color: var(--color-text-muted); opacity: .6; pointer-events: none; }
+.rb-pagination__gap { color: var(--color-text-muted); padding: 0 var(--space-1); }
+
+/* ===================================================================== movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+  .rb-btn, .rb-btn:active { transition: none; transform: none; }
+  .rb-btn[aria-busy="true"]::after { animation: none; }
+}

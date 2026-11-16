@@ -604,12 +604,9 @@ def design_page(request: Request):
     by = {}
     for r in report:
         by.setdefault((r["fg"], r["bg"]), {"fg": r["fg"], "bg": r["bg"], "min": r["min"]})[r["theme"]] = r
-    # valores resolvidos por tema, para os paineis "claro" e "escuro" lado a lado
-    semantic_inline = {th: {k: dt.resolve(v, prims) for k, v in t["semantic"][th].items()} for th in ("light", "dark")}
     return page(request, "design.html", {
         "tab": "design", "palettes": palettes, "semantic_rows": semantic_rows, "contrast_rows": list(by.values()),
         "space": list(t["primitive"]["space"].items()), "sizes": t["primitive"]["font"]["size"],
-        "semantic_inline": semantic_inline,
     })
 
 

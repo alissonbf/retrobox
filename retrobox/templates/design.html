@@ -38,6 +38,14 @@
     padding: var(--space-2) var(--space-4); font-weight: 700; box-shadow: var(--shadow-press) var(--color-action-shade); }
   .theme-pane .lbl { font-family: var(--font-label); font-size: var(--font-size-display-sm); padding: 2px var(--space-2); margin-right: var(--space-1); }
   @media (max-width: 760px) { .themes { grid-template-columns: 1fr; } }
+  .showcase { background: var(--color-bg); color: var(--color-text); padding: var(--space-5); border: 1px solid var(--line); }
+  .showcase h3 { color: var(--color-title); font: var(--font-size-display-md)/1.4 var(--font-display); margin: var(--space-6) 0 var(--space-2); }
+  .showcase h3:first-of-type { margin-top: 0; }
+  .showcase .why { color: var(--color-text-muted); font-size: var(--font-size-sm); margin: 0 0 var(--space-3); max-width: 70ch; }
+  .showcase .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+  .showcase .cap { font: var(--font-size-xs) var(--font-mono); color: var(--color-text-muted); min-width: 110px; }
+  .showcase .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-5); }
+  .theme-switch { display: flex; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
   .ok-mark { color: var(--ok); font-weight: 700; } .bad-mark { color: var(--err); font-weight: 700; }
 </style>
 {% endblock %}
@@ -45,22 +53,163 @@
 {% block content %}
 <div class="ds">
 <section class="card">
-  <h2>Design system · Etapa 2: tokens</h2>
+  <h2>Design system · Etapas 2 e 3: tokens e componentes</h2>
   <p class="lead">Direção escolhida: <strong>B · Fliperama noturno</strong>. Tudo nesta página é gerado a partir de
     <code>retrobox/design/tokens.json</code>, a mesma fonte que gera <code>static/tokens.css</code>.</p>
   <ol>
     <li><strong>Primitivos</strong>: o que existe (a paleta, a escala). Nunca usados direto nos componentes.</li>
     <li><strong>Semânticos</strong>: para que serve (<code>color-action</code>, <code>color-danger</code>). Mudam por tema.</li>
-    <li><strong>Componentes</strong> (etapa 3) só leem semânticos. Trocar tema = trocar valores, não componentes.</li>
+    <li><strong>Componentes</strong> só leem semânticos (<code>static/components.css</code>). Trocar tema = trocar valores, não componentes.</li>
   </ol>
 </section>
 
 <section class="card">
+  <h2>Componentes</h2>
+  <p class="lead">Peças prontas, feitas só de tokens semânticos. Cada uma tem <strong>anatomia</strong> (as partes),
+    <strong>variantes</strong> (para que serve cada versão) e <strong>estados</strong> (como reage). Classes com prefixo
+    <code>rb-</code> para conviver com o CSS antigo até a migração (etapa 6). Teste o teclado: aperte Tab e veja o foco.</p>
+  <div class="theme-switch" role="group" aria-label="Tema da vitrine">
+    <span class="muted small">Tema da vitrine:</span>
+    <button type="button" class="rb-tag" aria-pressed="true" data-set-theme="">Sistema</button>
+    <button type="button" class="rb-tag" aria-pressed="false" data-set-theme="light">Claro</button>
+    <button type="button" class="rb-tag" aria-pressed="false" data-set-theme="dark">Escuro</button>
+  </div>
+  <div class="showcase" id="showcase">
+
+    <h3>Botão</h3>
+    <p class="why">Uma ação por tela é a <strong>primária</strong>. <strong>Secundária</strong> para alternativas, <strong>fantasma</strong>
+      para ações de baixo peso (cancelar, voltar), <strong>perigo</strong> só para destruir. Ao clicar, o botão afunda 1 pixel.</p>
+    <div class="row"><span class="cap">variantes</span>
+      <button class="rb-btn">Adicionar ao cartão</button>
+      <button class="rb-btn rb-btn--secondary">Revisar</button>
+      <button class="rb-btn rb-btn--ghost">Cancelar</button>
+      <button class="rb-btn rb-btn--danger">Mandar para a lixeira</button>
+    </div>
+    <div class="row"><span class="cap">estados</span>
+      <button class="rb-btn" disabled>Desabilitado</button>
+      <button class="rb-btn" aria-busy="true">Gravando</button>
+      <button class="rb-btn rb-btn--secondary" aria-busy="true">Analisando</button>
+      <a class="rb-btn rb-btn--secondary" href="#showcase">Link com cara de botão</a>
+    </div>
+    <div class="row"><span class="cap">tamanho --sm</span>
+      <button class="rb-btn rb-btn--sm">Salvar</button>
+      <button class="rb-btn rb-btn--sm rb-btn--secondary">Editar</button>
+      <button class="rb-btn rb-btn--sm rb-btn--danger">Excluir</button>
+    </div>
+
+    <h3>Campo de formulário</h3>
+    <p class="why">Rótulo sempre visível (placeholder não é rótulo). A dica explica antes; o erro explica depois, ligado ao campo por
+      <code>aria-describedby</code> para o leitor de tela anunciar.</p>
+    <div class="cols">
+      <div class="rb-field">
+        <label class="rb-field__label" for="ds-name">Nome do jogo</label>
+        <input class="rb-input" id="ds-name" value="Super Mario World" aria-describedby="ds-name-hint">
+        <span class="rb-field__hint" id="ds-name-hint">Aparece no menu do aparelho.</span>
+      </div>
+      <div class="rb-field">
+        <label class="rb-field__label" for="ds-file">Arquivo</label>
+        <input class="rb-input" id="ds-file" value="mario/world.zip" aria-invalid="true" aria-describedby="ds-file-err">
+        <span class="rb-field__error" id="ds-file-err">Use só letras, números, espaço, ponto e hífen.</span>
+      </div>
+      <div class="rb-field">
+        <label class="rb-field__label" for="ds-sys">Sistema</label>
+        <select class="rb-select" id="ds-sys"><option>SFC (Super Nintendo)</option><option>GBA</option></select>
+      </div>
+      <div class="rb-field">
+        <label class="rb-field__label" for="ds-off">Pasta (fixa)</label>
+        <input class="rb-input" id="ds-off" value="SFC/" disabled>
+      </div>
+      <div class="rb-field">
+        <label class="rb-field__label" for="ds-notes">Observação</label>
+        <textarea class="rb-textarea" id="ds-notes">Tradução PT-BR</textarea>
+      </div>
+      <div class="rb-field">
+        <span class="rb-field__label">Opções</span>
+        <label class="rb-check"><input type="checkbox" checked> Marcar como favorito</label>
+        <label class="rb-check"><input type="checkbox"> Substituir a capa</label>
+      </div>
+    </div>
+
+    <h3>Badge × Tag</h3>
+    <p class="why"><strong>Badge</strong> diz o <em>estado</em> (funciona? deu erro?) e não é clicável: fonte pixel, cor de status.
+      <strong>Tag</strong> diz a <em>categoria</em> (sistema, favorito) e pode filtrar: neutra, arredondada. Antes o app misturava os dois papéis.</p>
+    <div class="row"><span class="cap">badge (status)</span>
+      <span class="rb-badge rb-badge--success">Funciona</span>
+      <span class="rb-badge rb-badge--warning">Aviso</span>
+      <span class="rb-badge rb-badge--danger">Erro</span>
+      <span class="rb-badge rb-badge--info">Info</span>
+    </div>
+    <div class="row"><span class="cap">tag (categoria)</span>
+      <span class="rb-tag">SFC</span><span class="rb-tag">★ favorito</span>
+      <button type="button" class="rb-tag" aria-pressed="true">GBA</button>
+      <button type="button" class="rb-tag" aria-pressed="false">MD</button>
+      <button type="button" class="rb-tag" aria-pressed="false">PS</button>
+    </div>
+
+    <h3>Alerta</h3>
+    <p class="why">Mensagem sobre a tela ou a seção inteira. Mesmas quatro intenções do badge. A cor nunca é a única pista: o título diz o que é.</p>
+    <div class="rb-alert rb-alert--success"><strong class="rb-alert__title">Pronto</strong>3 jogos adicionados ao cartão.</div>
+    <div class="rb-alert rb-alert--warning"><strong class="rb-alert__title">Atenção</strong>Esta ROM é uma tradução; o aparelho pode não reconhecer o cabeçalho.</div>
+    <div class="rb-alert rb-alert--danger"><strong class="rb-alert__title">Não deu</strong>O zip está corrompido.</div>
+    <div class="rb-alert"><strong class="rb-alert__title">Dica</strong>Faça um backup antes de corrigir as listas.</div>
+
+    <h3>Cartão</h3>
+    <p class="why">Agrupa um assunto. Moldura com "cantos de pixel" em vez de borda arredondada; <code>--raised</code> ganha sombra dura para destacar.</p>
+    <div class="cols">
+      <div class="rb-card"><h4 class="rb-card__title">Saves</h4>74 saves sem jogo correspondente.</div>
+      <div class="rb-card rb-card--raised"><h4 class="rb-card__title">Backup</h4>Último backup: hoje, 14:02.</div>
+    </div>
+
+    <h3>Tabela</h3>
+    <p class="why">Cabeçalho em fonte de selo; números alinhados à direita; em tela pequena a tabela rola na horizontal em vez de quebrar palavras.</p>
+    <div class="rb-table-wrap">
+      <table class="rb-table">
+        <thead><tr><th>Arquivo</th><th>Sistema</th><th>Status</th><th class="rb-num">Tamanho</th></tr></thead>
+        <tbody>
+          <tr><td>Chrono Trigger (USA).zip</td><td><span class="rb-tag">SFC</span></td><td><span class="rb-badge rb-badge--success">Funciona</span></td><td class="rb-num">2,1 MB</td></tr>
+          <tr><td>Castlevania - SOTN.img</td><td><span class="rb-tag">PS</span></td><td><span class="rb-badge rb-badge--warning">Aviso</span></td><td class="rb-num">612,4 MB</td></tr>
+          <tr><td>tribe.zip</td><td><span class="rb-tag">MD</span></td><td><span class="rb-badge rb-badge--danger">Erro</span></td><td class="rb-num">0,4 MB</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Abas</h3>
+    <p class="why">Navegação entre telas irmãs. A atual usa <code>aria-current="page"</code>: o leitor de tela anuncia "página atual".</p>
+    <nav class="rb-tabs" aria-label="Exemplo de abas">
+      <a class="rb-tabs__item" href="#showcase" aria-current="page">Jogos</a>
+      <a class="rb-tabs__item" href="#showcase">Mídia</a>
+      <a class="rb-tabs__item" href="#showcase">Saves</a>
+      <a class="rb-tabs__item" href="#showcase">Backup</a>
+    </nav>
+
+    <h3>Paginação</h3>
+    <p class="why">Alvos de 36 px (princípio 5). Reticências quando há muitas páginas; "anterior" desabilitado na primeira.</p>
+    <nav class="rb-pagination" aria-label="Páginas">
+      <a class="rb-pagination__item" aria-disabled="true">‹ Anterior</a>
+      <a class="rb-pagination__item" href="#showcase" aria-current="page">1</a>
+      <a class="rb-pagination__item" href="#showcase">2</a>
+      <a class="rb-pagination__item" href="#showcase">3</a>
+      <span class="rb-pagination__gap">…</span>
+      <a class="rb-pagination__item" href="#showcase">9</a>
+      <a class="rb-pagination__item" href="#showcase">Próxima ›</a>
+    </nav>
+  </div>
+</section>
+<script>
+  // [data-theme] num elemento troca o tema só daquele trecho: prova de que os componentes leem só tokens.
+  document.querySelectorAll("[data-set-theme]").forEach(b => b.addEventListener("click", () => {
+    const sc = document.getElementById("showcase");
+    if (b.dataset.setTheme) sc.dataset.theme = b.dataset.setTheme; else delete sc.dataset.theme;
+    document.querySelectorAll("[data-set-theme]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
+  }));
+</script>
+
+<section class="card">
   <h2>Os dois temas lado a lado</h2>
-  <p class="lead">Mesmo HTML, mesmas variáveis. Cada painel força um tema com <code>data-theme</code>.</p>
+  <p class="lead">Mesmo HTML, mesmas variáveis. Cada painel força um tema com <code>data-theme</code>, que vale em qualquer elemento, não só no <code>&lt;html&gt;</code>.</p>
   <div class="themes">
     {% for theme, label in (("light", "Claro"), ("dark", "Escuro")) %}
-    <div class="theme-pane" data-theme="{{ theme }}" style="{% for k, v in semantic_inline[theme].items() %}--{{ k }}:{{ v }};{% endfor %}">
+    <div class="theme-pane" data-theme="{{ theme }}">
       <h4>{{ label }}</h4>
       <p>Texto principal sobre o fundo. <span class="muted-t">Texto secundário.</span></p>
       <p>
