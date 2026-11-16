@@ -18,7 +18,7 @@ def make_cover(src: bytes | Path, mode: str = "crop", background=(0, 0, 0)) -> b
     mode="fit":  mostra a imagem inteira, com faixas da cor `background`.
     """
     if mode not in MODES:
-        raise ValueError(f"modo invalido: {mode}")
+        raise ValueError(f"modo inválido: {mode}")
     raw = src.read_bytes() if isinstance(src, Path) else src
     with Image.open(io.BytesIO(raw)) as im:
         im.seek(0)  # primeiro quadro de GIF/WebP animado

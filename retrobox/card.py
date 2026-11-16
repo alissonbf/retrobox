@@ -141,18 +141,18 @@ class Card:
 
     def problems(self) -> list[str]:
         if not self.root.is_dir():
-            return [f"Pasta nao encontrada: {self.root}"]
+            return [f"Pasta não encontrada: {self.root}"]
         out = []
         if not (self.cubegm / "cores" / "config.xml").is_file():
-            out.append("Nao parece o cartao do R36S: falta cubegm/cores/config.xml.")
+            out.append("Não parece o cartão do R36S: falta cubegm/cores/config.xml.")
         if not os.access(self.root, os.W_OK):
-            out.append("Sem permissao de escrita no cartao.")
+            out.append("Sem permissao de escrita no cartão.")
         return out
 
     def safe_path(self, rel: str) -> Path:
         p = (self.root / rel).resolve()
         if self.root.resolve() not in p.parents:
-            raise ValueError(f"caminho fora do cartao: {rel}")
+            raise ValueError(f"caminho fora do cartão: {rel}")
         return p
 
     # ------------------------------------------------------------------ leitura
@@ -221,7 +221,7 @@ class Card:
         return {s: len(self.library(s)) for s in SYSTEMS if (self.root / s).is_dir()}
 
     def related_files(self, system: str, stem: str) -> list[str]:
-        """Saves e states de um jogo (caminhos relativos ao cartao)."""
+        """Saves e states de um jogo (caminhos relativos ao cartão)."""
         pat = _related_re(stem)
         out = []
         saves = self.cubegm / "saves"
@@ -238,7 +238,7 @@ class Card:
         return sorted(out)
 
     def stem_elsewhere(self, system: str, stem: str) -> list[str]:
-        """Outros sistemas com ROM de mesmo nome (dividem a pasta unica de saves)."""
+        """Outros sistemas com ROM de mesmo nome (dividem a pasta única de saves)."""
         return [s for s in SYSTEMS if s != system and any(g.stem == stem for g in self.library(s))]
 
     def known_arcade(self) -> set[str]:
@@ -252,7 +252,7 @@ class Card:
         return names
 
     def cores_for(self, rom_ext: str | None) -> list[tuple[str, str]]:
-        """(nome, arquivo .so) dos nucleos do config.xml que aceitam a extensao."""
+        """(nome, arquivo .so) dos nucleos do config.xml que aceitam a extensão."""
         cfg = self.cubegm / "cores" / "config.xml"
         if not rom_ext or not cfg.is_file():
             return []
@@ -267,7 +267,7 @@ class Card:
         return out
 
     def rom_ext_of(self, game: Game) -> str | None:
-        """Extensao que decide o emulador (a da ROM dentro do zip, se houver)."""
+        """Extensão que decide o emulador (a da ROM dentro do zip, se houver)."""
         ext = Path(game.filename).suffix.lower()
         if ext != ".zip" or game.system == "MAME":
             return ext
@@ -307,7 +307,7 @@ class Card:
         """Adicionar um jogo novo."""
         plan = Plan()
         if analysis.status == "error" or not analysis.system:
-            plan.errors.append("A ROM nao passou na analise.")
+            plan.errors.append("A ROM não passou na analise.")
             return plan
         stem = sanitize_stem(stem)
         display = sanitize_display(display) or stem
@@ -319,7 +319,7 @@ class Card:
         rel_rom = f"{folder}/{filename}"
         exists = (self.root / rel_rom).exists()
         if exists and not overwrite:
-            plan.errors.append(f"Ja existe {rel_rom} no cartao. Marque 'substituir' ou mude o nome.")
+            plan.errors.append(f"Já existe {rel_rom} no cartão. Marque 'substituir' ou mude o nome.")
             return plan
         plan.changes.append(Change(
             rel=rel_rom, action="substituir" if exists else "criar",
@@ -341,16 +341,16 @@ class Card:
             a.append(lst_line(rel_rom, display))
         if core:
             if core not in {c for _, c in self.cores_for(analysis.rom_ext)}:
-                plan.errors.append(f"Nucleo {core} nao aceita {analysis.rom_ext}.")
+                plan.errors.append(f"Núcleo {core} não aceita {analysis.rom_ext}.")
             else:
                 x = t.lst(CORES_XML)
                 x.remove(xml_is(rel_rom))
-                x.append(f'<file name="{rel_rom}" core="{core}" />\n', f"forcar {core}")
+                x.append(f'<file name="{rel_rom}" core="{core}" />\n', f"forçar {core}")
         plan.changes += t.changes()
         return plan
 
     def plan_edit(self, game: Game, new_stem: str, display: str, core: str | None) -> Plan:
-        """Renomear arquivo, mudar nome no menu e/ou emulador. `core=None` = nao mexer."""
+        """Renomear arquivo, mudar nome no menu e/ou emulador. `core=None` = não mexer."""
         plan = Plan()
         new_stem = sanitize_stem(new_stem)
         display = sanitize_display(display) or new_stem
@@ -365,7 +365,7 @@ class Card:
         if renaming:
             dst = self.root / new_rel
             if dst.exists() and not _same_file(dst, self.root / old_rel):
-                plan.errors.append(f"Ja existe {new_rel}.")
+                plan.errors.append(f"Já existe {new_rel}.")
                 return plan
             if game.system == "MAME":
                 plan.warnings.append("Romsets de arcade precisam do nome original; renomear costuma impedir o jogo de abrir.")
@@ -378,12 +378,12 @@ class Card:
             for r in self.related_files(game.system, game.stem):
                 shared = "/" not in r[len("cubegm/saves/"):] and r.startswith("cubegm/saves/")
                 if shared and others:
-                    plan.warnings.append(f"{r} nao foi renomeado: {', '.join(others)} tem jogo com o mesmo nome.")
+                    plan.warnings.append(f"{r} não foi renomeado: {', '.join(others)} tem jogo com o mesmo nome.")
                     continue
                 newname = new_stem + Path(r).name[len(game.stem):]
                 newr = str(Path(r).parent / newname)
                 if (self.root / newr).exists():
-                    plan.warnings.append(f"{newr} ja existe; {r} mantido.")
+                    plan.warnings.append(f"{newr} já existe; {r} mantido.")
                     continue
                 plan.changes.append(Change(r, "renomear", f"→ {newname}", dst=newr))
 
@@ -402,11 +402,11 @@ class Card:
         new_core = game.core if core is None else (core or None)
         if new_core and core:
             if core not in {c for _, c in self.cores_for(self.rom_ext_of(game))}:
-                plan.errors.append(f"Nucleo {core} nao aceita este jogo.")
+                plan.errors.append(f"Núcleo {core} não aceita este jogo.")
         if (new_core != game.core) or (renaming and game.core):
             x.remove(xml_is(old_rel), "entrada antiga removida")
             if new_core:
-                x.append(f'<file name="{new_rel}" core="{new_core}" />\n', f"forcar {new_core}")
+                x.append(f'<file name="{new_rel}" core="{new_core}" />\n', f"forçar {new_core}")
         plan.changes += t.changes()
         if not plan.changes:
             plan.errors.append("Nada mudou.")
@@ -418,7 +418,7 @@ class Card:
         main = f"{game.system}/images/{game.stem}.png"
         if png is None:
             if not game.covers:
-                plan.errors.append("Este jogo nao tem capa.")
+                plan.errors.append("Este jogo não tem capa.")
             for c in game.covers:
                 plan.changes.append(Change(f"{game.system}/images/{c}", "excluir", "capa para a lixeira", trash=True))
             plan.trash_meta = {"kind": "capa", "label": f"Capa de {game.display}", "system": game.system}
@@ -457,7 +457,7 @@ class Card:
                     continue
                 plan.changes.append(Change(r, "excluir", "save/state para a lixeira", trash=True))
         elif related:
-            plan.warnings.append(f"{len(related)} save(s)/state(s) continuam no cartao.")
+            plan.warnings.append(f"{len(related)} save(s)/state(s) continuam no cartão.")
 
         t = _Texts(self.root)
         removed: dict[str, list[str]] = {}
@@ -482,7 +482,7 @@ class Card:
         meta = json.loads((trash_dir / "manifest.json").read_text("utf-8"))
         for rel in meta.get("files", []):
             if (self.root / rel).exists():
-                plan.errors.append(f"Ja existe {rel} no cartao; renomeie ou exclua antes de restaurar.")
+                plan.errors.append(f"Já existe {rel} no cartão; renomeie ou exclua antes de restaurar.")
             plan.changes.append(Change(rel, "criar", "restaurar da lixeira", src=trash_dir / "files" / rel))
         t = _Texts(self.root)
         for rel, lines in meta.get("lines", {}).items():
@@ -498,7 +498,7 @@ class Card:
 
     # ------------------------------------------------------------------ escrita
     def apply(self, plan: Plan, backup_root: Path, trash_root: Path | None = None) -> Path:
-        """Executa o plano. Faz backup do que sera sobrescrito e move exclusoes para a lixeira."""
+        """Executa o plano. Faz backup do que será sobrescrito e move exclusoes para a lixeira."""
         if not plan.ok:
             raise ValueError("; ".join(plan.errors))
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
@@ -513,10 +513,11 @@ class Card:
         plan.backup_dir = backup if backup.exists() else None
 
         trashed = [ch for ch in plan.changes if ch.trash]
-        if trashed:
+        if trashed or (plan.trash_meta.get("lines") and trash_root is not None):
             if trash_root is None:
-                raise ValueError("lixeira nao configurada")
+                raise ValueError("lixeira não configurada")
             tdir = trash_root / stamp
+            tdir.mkdir(parents=True, exist_ok=True)
             for ch in trashed:
                 dst = tdir / "files" / ch.rel
                 dst.parent.mkdir(parents=True, exist_ok=True)

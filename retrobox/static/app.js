@@ -42,3 +42,12 @@ document.addEventListener('input', (ev) => {
     if (cur && neu) cur.replaceWith(neu);
   }, 300);
 });
+
+// "Marcar todos visiveis" em listas com checkbox
+document.addEventListener('click', (ev) => {
+  const name = ev.target.dataset && ev.target.dataset.checkAll;
+  if (!name) return;
+  const boxes = [...ev.target.form.querySelectorAll(`input[type=checkbox][name="${name}"]`)];
+  const all = boxes.every((b) => b.checked);
+  boxes.forEach((b) => { b.checked = !all; });
+});

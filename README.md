@@ -7,6 +7,13 @@ Webapp local para gerenciar os jogos do **R36S (clone HiChip, frontend icube)**.
   forçar um emulador, trocar/remover a capa, favoritar e excluir.
 - **Adicionar**: uma ou várias ROMs de uma vez; analisa a compatibilidade, gera a capa 320x240
   e grava nas listas do cartão. No lote, cada capa é ligada à ROM de mesmo nome.
+- **Manutenção**: verifica o cartão e corrige com um clique: ROMs vazias/corrompidas, jogos fora da lista,
+  linhas repetidas ou de jogos inexistentes (CSV, `allfiles.lst`, favoritos, recentes, `filelist.xml`),
+  capas sem jogo, capas com nome quase igual ao do jogo (renomeia) e capas fora do padrão 320x240.
+- **Saves**: todos os saves e states ligados ao jogo dono, com busca, filtro de órfãos, download e exclusão.
+  Na página do jogo dá para enviar um save/state (é renomeado e colocado na pasta certa; `.srm` vira `.sav`).
+- **Backup**: baixa um `.zip` com saves, states, listas e configurações (sem ROMs) e restaura a partir dele,
+  mostrando antes o que muda. A restauração só grava esses caminhos.
 - **Lixeira**: tudo que é excluído vai para `data/trash/` (no computador) e pode ser restaurado,
   inclusive as linhas das listas.
 

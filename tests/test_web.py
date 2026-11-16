@@ -94,3 +94,44 @@ def test_batch_upload(tmp_path, monkeypatch, card):
     assert "2 gravados" in r.text
     assert (card / "SFC" / "Jogo A.zip").is_file() and (card / "SFC" / "images" / "Jogo A.png").is_file()
     assert (card / "SFC" / "Jogo B.zip").is_file() and not (card / "SFC" / "images" / "Jogo B.png").exists()
+
+
+def test_phase2_pages(tmp_path, monkeypatch, card):
+    client, _ = _client(tmp_path, monkeypatch, card)
+    (card / "SFC" / "Solto.zip").write_bytes(zip_bytes({"s.sfc": b"x"}))
+    saves = card / "cubegm" / "saves"
+    saves.mkdir(parents=True)
+    (saves / "Old.sav").write_bytes(b"s")
+    (saves / "Ninguem.sav").write_bytes(b"orfao")
+
+    r = client.get("/maintenance")
+    assert "Jogos fora da lista do sistema" in r.text
+    r = client.post("/maintenance/fix", data={"issue": "fora_csv"})
+    assert "SFC/filelist.csv" in r.text and "Corrigir" in r.text
+    client.post("/maintenance/fix", data={"issue": "fora_csv", "confirm": "1"})
+    assert "Solto.zip,Solto,Solto" in (card / "SFC" / "filelist.csv").read_text("utf-8-sig")
+
+    r = client.get("/saves?f=orphan")
+    assert "Ninguem.sav" in r.text and "saves/Old.sav" not in r.text
+    assert client.get("/saves/file", params={"rel": "cubegm/saves/Old.sav"}).content == b"s"
+    assert client.get("/saves/file", params={"rel": "SFC/Old.zip"}).status_code == 404
+    assert client.get("/saves/file", params={"rel": "cubegm/saves/../../SFC/Old.zip"}).status_code == 404
+    r = client.post("/saves/delete", data={"rel": ["cubegm/saves/Ninguem.sav"]})
+    assert 'name="rel" value="cubegm/saves/Ninguem.sav"' in r.text
+    client.post("/saves/delete", data={"rel": ["cubegm/saves/Ninguem.sav"], "confirm": "1"})
+    assert not (saves / "Ninguem.sav").exists()
+
+    r = client.post("/game/SFC/Old.zip/saves", files={"file": ("x.sv2", b"st", "application/octet-stream")})
+    job = re.search(r'name="job" value="([^"]+)"', r.text).group(1)
+    client.post("/game/SFC/Old.zip/saves", data={"job": job, "confirm": "1"})
+    assert (card / "cubegm" / "states" / "SFC" / "Old.sv2").read_bytes() == b"st"
+
+    assert "Baixar backup" in client.get("/backup").text
+    z = client.get("/backup/download")
+    assert z.headers["content-type"] == "application/zip"
+    (saves / "Old.sav").write_bytes(b"estragado")
+    r = client.post("/backup/restore", files={"file": ("b.zip", z.content, "application/zip")})
+    assert "cubegm/saves/Old.sav" in r.text
+    job = re.search(r'name="job" value="([^"]+)"', r.text).group(1)
+    client.post("/backup/restore", data={"job": job, "confirm": "1"})
+    assert (saves / "Old.sav").read_bytes() == b"s"

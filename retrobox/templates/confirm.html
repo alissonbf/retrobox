@@ -19,12 +19,14 @@
   {% if plan.changes %}
     <h3>O que vai mudar</h3>
     <ul class="plan">
-      {% for ch in plan.changes %}<li><span class="tag {{ ch.action }}">{{ ch.action }}</span> <code>{{ ch.rel }}</code> <span class="muted">{{ ch.desc }}</span></li>{% endfor %}
+      {% for ch in plan.changes[:300] %}<li><span class="tag {{ ch.action }}">{{ ch.action }}</span> <code>{{ ch.rel }}</code> <span class="muted">{{ ch.desc }}</span></li>{% endfor %}
     </ul>
+    {% if plan.changes|length > 300 %}<p class="muted small">… e mais {{ plan.changes|length - 300 }} mudanças.</p>{% endif %}
   {% endif %}
   {% if plan.ok %}
   <form method="post" action="{{ action }}" class="row">
     {% for k, v in hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    {% for k, vs in (hidden_multi or {}).items() %}{% for v in vs %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endfor %}
     <input type="hidden" name="confirm" value="1">
     <button type="submit" class="{{ 'danger' if danger }}">{{ button }}</button>
     <a href="{{ back }}">Cancelar</a>

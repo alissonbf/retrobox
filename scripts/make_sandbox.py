@@ -38,9 +38,6 @@ def main() -> None:
         if (d / "filelist.csv").is_file():
             shutil.copy2(d / "filelist.csv", dst / folder / "filelist.csv")
         roms = sorted(p for p in d.iterdir() if p.is_file() and p.suffix.lower() != ".csv")
-        if folder == "MAME":  # nomes de arcade conhecidos (arquivos vazios)
-            for p in roms:
-                (dst / folder / p.name).touch()
         if args.amostra and folder != "PS":
             for p in roms[: args.amostra]:
                 shutil.copy2(p, dst / folder / p.name)

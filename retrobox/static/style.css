@@ -126,3 +126,18 @@ table.batch { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
   .batch td:nth-child(2), .batch th:nth-child(2) { display: none; }
 }
+
+/* ---------- fase 2 */
+a.button { display: inline-block; font-weight: 600; padding: 8px 16px; border-radius: 6px; background: var(--accent);
+  color: var(--accent-text); text-decoration: none; }
+details summary { cursor: pointer; color: var(--muted); }
+ul.items { list-style: none; padding: 0; margin: 8px 0 0; max-height: 280px; overflow: auto; border: 1px solid var(--line);
+  border-radius: 6px; }
+ul.items li { padding: 3px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.issue h2 .badge { min-width: 2.5em; text-align: center; }
+.nowrap { white-space: nowrap; }
+table.saves td { vertical-align: middle; }
+.badge.info { background: var(--info-bg); color: var(--info); }
+table.saves td { overflow-wrap: break-word; }
+table.saves td:nth-child(4), table.saves td:nth-child(7) { white-space: nowrap; }
+table.saves td:nth-child(3) { overflow-wrap: anywhere; }

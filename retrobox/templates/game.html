@@ -30,7 +30,7 @@
       <dt>Emulador</dt><dd>{{ g.core or 'Padrão do aparelho' }}</dd>
       <dt>Na lista do menu</dt><dd>{{ 'Sim' if g.in_list else 'Não (o app adiciona ao salvar)' }}</dd>
       <dt>Saves e states</dt><dd>
-        {% if related %}<ul class="plain">{% for r in related %}<li><code>{{ r }}</code></li>{% endfor %}</ul>
+        {% if related %}<ul class="plain">{% for r in related %}<li><code>{{ r[7:] }}</code> <a class="small" href="/saves/file?rel={{ r | urlencode }}" download>baixar</a></li>{% endfor %}</ul>
         {% else %}<span class="muted">nenhum</span>{% endif %}
       </dd>
     </dl>
@@ -70,6 +70,16 @@
     <button type="submit" class="ghost">Remover capa</button>
   </form>
   {% endif %}
+</section>
+
+<section class="card">
+  <h2>Enviar save ou state</h2>
+  <p class="muted">O arquivo é renomeado para <code>{{ g.stem }}</code> e colocado na pasta certa:
+    <code>.sav</code>/<code>.flash</code>/<code>.srm</code> em saves, <code>.sv0</code>…<code>.sv9</code> em states.</p>
+  <form method="post" action="{{ base }}/saves" enctype="multipart/form-data">
+    <label>Arquivo <input type="file" name="file" required></label>
+    <button type="submit">Revisar</button>
+  </form>
 </section>
 
 <section class="card danger">

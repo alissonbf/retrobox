@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Backup · RetroBox{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Baixar backup</h2>
+  <p>Um <code>.zip</code> com tudo que não dá para baixar de novo: <strong>{{ count }} arquivos, {{ fmt_size(size) }}</strong>
+    (saves, states, listas de jogos, favoritos, recentes e configurações). ROMs e capas não entram.</p>
+  <a class="button" href="/backup/download">Baixar backup</a>
+</section>
+
+<section class="card">
+  <h2>Restaurar backup</h2>
+  <p class="muted">Envie um backup gerado pelo RetroBox. Você vê o que vai mudar antes de confirmar; os arquivos atuais vão para o backup do app.</p>
+  <form method="post" action="/backup/restore" enctype="multipart/form-data">
+    <label>Arquivo do backup <input type="file" name="file" accept=".zip" required></label>
+    <button type="submit">Revisar restauração</button>
+  </form>
+</section>
+{% endblock %}

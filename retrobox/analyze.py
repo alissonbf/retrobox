@@ -1,4 +1,4 @@
-"""Analise de ROM: descobre o sistema e verifica se deve rodar no R36S."""
+"""Análise de ROM: descobre o sistema e verifica se deve rodar no R36S."""
 
 from __future__ import annotations
 
@@ -74,17 +74,17 @@ def check_nes(data: bytes, ext: str, a: Analysis) -> None:
         return
     if data[:4] == b"NES\x1a":
         mapper = (data[6] >> 4) | (data[7] & 0xF0)
-        a.add(OK, f"Cabecalho iNES valido (mapper {mapper}).")
+        a.add(OK, f"Cabeçalho iNES válido (mapper {mapper}).")
     elif ext in (".unf", ".unif") and data[:4] == b"UNIF":
-        a.add(OK, "Cabecalho UNIF valido.")
+        a.add(OK, "Cabeçalho UNIF válido.")
     else:
-        a.add(ERROR, "Sem cabecalho iNES: o emulador nao vai abrir esta ROM.")
+        a.add(ERROR, "Sem cabeçalho iNES: o emulador não vai abrir esta ROM.")
 
 
 def check_snes(data: bytes, a: Analysis) -> None:
     off = 512 if len(data) % 1024 == 512 else 0
     if off:
-        a.add(INFO, "ROM com cabecalho extra de copiadora (512 bytes); o Snes9x aceita.")
+        a.add(INFO, "ROM com cabeçalho extra de copiadora (512 bytes); o Snes9x aceita.")
     for base, kind in ((0x7FC0, "LoROM"), (0xFFC0, "HiROM"), (0x40FFC0, "ExHiROM")):
         p = off + base
         if p + 0x20 > len(data):
@@ -93,13 +93,13 @@ def check_snes(data: bytes, a: Analysis) -> None:
         if comp ^ chk == 0xFFFF:
             a.title = _ascii(data[p:p + 21])
             chip = data[p + 0x16]
-            a.add(OK, f"Cabecalho SNES valido ({kind}).")
+            a.add(OK, f"Cabeçalho SNES válido ({kind}).")
             if chip in (0x13, 0x14, 0x15, 0x1A) or 0xF0 <= chip:
-                a.add(WARN, "Usa chip especial (Super FX / SA-1 / outro): pode ficar lento ou nao rodar.")
+                a.add(WARN, "Usa chip especial (Super FX / SA-1 / outro): pode ficar lento ou não rodar.")
             elif chip in (0x34, 0x35):
                 a.add(WARN, "Usa chip SA-1: costuma ficar lento em emuladores leves.")
             return
-    a.add(WARN, "Cabecalho SNES nao reconhecido (comum em hacks e traducoes); deve rodar, mas sem garantia.")
+    a.add(WARN, "Cabeçalho SNES não reconhecido (comum em hacks e traduções); deve rodar, mas sem garantia.")
 
 
 def check_gba(data: bytes, a: Analysis) -> None:
@@ -109,11 +109,11 @@ def check_gba(data: bytes, a: Analysis) -> None:
     chk = (-(sum(data[0xA0:0xBD]) + 0x19)) & 0xFF
     if data[0xB2] == 0x96 and chk == data[0xBD]:
         a.title = _ascii(data[0xA0:0xAC])
-        a.add(OK, f"Cabecalho GBA valido (codigo {_ascii(data[0xAC:0xB0])}).")
+        a.add(OK, f"Cabeçalho GBA válido (código {_ascii(data[0xAC:0xB0])}).")
     else:
-        a.add(WARN, "Checksum do cabecalho GBA nao confere (hack ou dump alterado).")
+        a.add(WARN, "Checksum do cabeçalho GBA não confere (hack ou dump alterado).")
     if len(data) > 32 * 1024 * 1024:
-        a.add(ERROR, "Maior que 32 MB: nao e uma ROM de GBA valida.")
+        a.add(ERROR, "Maior que 32 MB: não é uma ROM de GBA válida.")
 
 
 def check_gb(data: bytes, a: Analysis) -> str | None:
@@ -126,15 +126,15 @@ def check_gb(data: bytes, a: Analysis) -> str | None:
         x = (x - b - 1) & 0xFF
     logo_ok = data[0x104:0x108] == b"\xCE\xED\x66\x66"
     if logo_ok and x == data[0x14D]:
-        a.add(OK, "Cabecalho Game Boy valido.")
+        a.add(OK, "Cabeçalho Game Boy válido.")
     else:
-        a.add(WARN, "Cabecalho Game Boy nao confere (hack ou dump alterado).")
+        a.add(WARN, "Cabeçalho Game Boy não confere (hack ou dump alterado).")
     a.title = _ascii(data[0x134:0x143])
     cgb = data[0x143]
     if cgb == 0xC0:
         return "GBC"
     if cgb == 0x80:
-        a.add(INFO, "Compativel com GB e GBC; vai para a pasta GBC para ter cores.")
+        a.add(INFO, "Compatível com GB e GBC; vai para a pasta GBC para ter cores.")
         return "GBC"
     return "GB"
 
@@ -145,22 +145,22 @@ def check_md(data: bytes, ext: str, a: Analysis) -> None:
         return
     if data[0x100:0x104] == b"SEGA" or data[0x101:0x105] == b"SEGA":
         a.title = _ascii(data[0x150:0x180])
-        a.add(OK, "Cabecalho Mega Drive valido.")
+        a.add(OK, "Cabeçalho Mega Drive válido.")
     else:
-        a.add(WARN, "Sem a assinatura 'SEGA' no cabecalho; pode nao ser ROM de Mega Drive.")
+        a.add(WARN, "Sem a assinatura 'SEGA' no cabeçalho; pode não ser ROM de Mega Drive.")
 
 
 def check_gg(data: bytes, a: Analysis) -> None:
     for p in (0x7FF0, 0x3FF0, 0x1FF0):
         if data[p:p + 8] == b"TMR SEGA":
-            a.add(OK, "Cabecalho Sega (TMR SEGA) encontrado.")
+            a.add(OK, "Cabeçalho Sega (TMR SEGA) encontrado.")
             return
-    a.add(INFO, "Sem cabecalho TMR SEGA (normal em alguns jogos de Game Gear).")
+    a.add(INFO, "Sem cabeçalho TMR SEGA (normal em alguns jogos de Game Gear).")
 
 
 def check_pce(data: bytes, size: int, a: Analysis) -> None:
     if size % 8192 in (0, 512):
-        a.add(OK, "Tamanho compativel com ROM de PC Engine.")
+        a.add(OK, "Tamanho compatível com ROM de PC Engine.")
     else:
         a.add(WARN, "Tamanho incomum para ROM de PC Engine.")
 
@@ -168,14 +168,14 @@ def check_pce(data: bytes, size: int, a: Analysis) -> None:
 def check_ngp(data: bytes, a: Analysis) -> None:
     if b"SNK CORPORATION" in data[:0x40]:
         a.title = _ascii(data[0x24:0x30])
-        a.add(OK, "Cabecalho Neo Geo Pocket valido.")
+        a.add(OK, "Cabeçalho Neo Geo Pocket válido.")
     else:
-        a.add(WARN, "Sem assinatura SNK no cabecalho.")
+        a.add(WARN, "Sem assinatura SNK no cabeçalho.")
 
 
 def check_a26(size: int, a: Analysis) -> None:
     if size <= 32 * 1024 and size in (2048, 4096, 8192, 12288, 16384, 32768):
-        a.add(OK, f"Tamanho tipico de cartucho Atari 2600 ({size // 1024} KB).")
+        a.add(OK, f"Tamanho típico de cartucho Atari 2600 ({size // 1024} KB).")
     else:
         a.add(WARN, "Tamanho incomum para Atari 2600.")
 
@@ -201,16 +201,16 @@ def _read_head(path: Path, n: int) -> bytes:
 
 
 def analyze(path: Path, original_name: str, known_arcade: set[str] | None = None) -> Analysis:
-    """Analisa o arquivo enviado. `known_arcade` sao os nomes de .zip ja conhecidos pelo aparelho."""
+    """Analisa o arquivo enviado. `known_arcade` são os nomes de .zip já conhecidos pelo aparelho."""
     a = Analysis(original_name=original_name)
     ext = PurePath(original_name).suffix.lower()
     size = path.stat().st_size
 
     if size == 0:
-        a.add(ERROR, "Arquivo vazio (0 bytes). A copia provavelmente falhou.")
+        a.add(ERROR, "Arquivo vazio (0 bytes). A cópia provavelmente falhou.")
         return a
     if ext in ARCHIVE_EXTS:
-        a.add(ERROR, f"Formato {ext} nao suportado pelo app. Envie .zip ou o arquivo da ROM.")
+        a.add(ERROR, f"Formato {ext} não suportado pelo app. Envie .zip ou o arquivo da ROM.")
         return a
 
     if ext == ".zip":
@@ -219,9 +219,9 @@ def analyze(path: Path, original_name: str, known_arcade: set[str] | None = None
     if ext in (".cue", ".pbp", ".chd", ".cso", ".ecm"):
         a.system = "PS"
         msg = {
-            ".cue": "Envie o .bin (faixa unica) em vez do .cue; o aparelho usa .img/.iso.",
-            ".pbp": "Formato .pbp (EBOOT) nao confirmado neste aparelho.",
-        }.get(ext, f"Formato {ext} nao e usado pelo aparelho; converta para .bin/.img.")
+            ".cue": "Envie o .bin (faixa única) em vez do .cue; o aparelho usa .img/.iso.",
+            ".pbp": "Formato .pbp (EBOOT) não confirmado neste aparelho.",
+        }.get(ext, f"Formato {ext} não é usado pelo aparelho; converta para .bin/.img.")
         a.add(ERROR, msg)
         return a
 
@@ -234,7 +234,7 @@ def analyze(path: Path, original_name: str, known_arcade: set[str] | None = None
             a.add(ERROR, "Imagem de disco sem sistema de arquivos de CD reconhecido.")
             return a
     if sys_ is None:
-        a.add(ERROR, f"Extensao {ext or '(nenhuma)'} nao corresponde a nenhum sistema do R36S.")
+        a.add(ERROR, f"Extensão {ext or '(nenhuma)'} não corresponde a nenhum sistema do R36S.")
         return a
 
     a.inner_name = original_name
@@ -245,7 +245,7 @@ def analyze(path: Path, original_name: str, known_arcade: set[str] | None = None
         s = SYSTEMS[a.system]
         if s.container == "zip":
             a.repack, a.target_ext = "zip", ".zip"
-            a.add(INFO, "Arquivo solto sera compactado em .zip, como os outros jogos do cartao.")
+            a.add(INFO, "Arquivo solto será compactado em .zip, como os outros jogos do cartão.")
         else:
             a.target_ext = ext if a.system != "ATARI" else ".A26"
     return a
@@ -261,7 +261,7 @@ def _check_console(sys_: str, ext: str, data: bytes, size: int, a: Analysis) -> 
         if detected is None:
             return None
         if ext == ".gbc" and detected == "GB":
-            a.add(INFO, "Extensao .gbc, mas cabecalho de GB comum; mantido em GBC.")
+            a.add(INFO, "Extensão .gbc, mas cabeçalho de GB comum; mantido em GBC.")
             detected = "GBC"
         return detected
     elif sys_ == "GBA":
@@ -285,21 +285,21 @@ def _analyze_ps(kind: str, ext: str, size: int, a: Analysis) -> Analysis:
     a.rom_ext = ext
     if kind == "raw":
         a.target_ext = ".img"
-        a.add(OK, "Imagem de CD de PlayStation (setores de 2352 bytes), igual as do cartao.")
+        a.add(OK, "Imagem de CD de PlayStation (setores de 2352 bytes), igual as do cartão.")
         if ext == ".bin":
-            a.add(INFO, "O .bin sera salvo como .img (mesmo formato, so muda o nome).")
-            a.add(WARN, "Se o jogo tem varias faixas (.cue com varios .bin), so a faixa 1 vai: musica de CD pode faltar.")
+            a.add(INFO, "O .bin será salvo como .img (mesmo formato, só muda o nome).")
+            a.add(WARN, "Se o jogo tem várias faixas (.cue com vários .bin), só a faixa 1 vai: música de CD pode faltar.")
     elif kind == "raw-cd":
         a.target_ext = ".img"
-        a.add(WARN, "Imagem de CD (2352) sem a identificacao 'PLAYSTATION' (comum em traducoes); confira se e mesmo de PS1.")
+        a.add(WARN, "Imagem de CD (2352) sem a identificação 'PLAYSTATION' (comum em traduções); confira se e mesmo de PS1.")
     elif kind == "iso":
         a.target_ext = ".iso"
-        a.add(WARN, "ISO de 2048 bytes por setor: as do cartao sao 2352. Pode nao abrir; prefira o .bin.")
+        a.add(WARN, "ISO de 2048 bytes por setor: as do cartão são 2352. Pode não abrir; prefira o .bin.")
     else:
         a.target_ext = ".iso"
-        a.add(WARN, "ISO de 2048 bytes sem a identificacao 'PLAYSTATION'; pode nao ser de PS1 e pode nao abrir.")
+        a.add(WARN, "ISO de 2048 bytes sem a identificação 'PLAYSTATION'; pode não ser de PS1 e pode não abrir.")
     if size > 800 * 1024 * 1024:
-        a.add(WARN, "Maior que 800 MB: confira se nao e um DVD ou varios discos juntos.")
+        a.add(WARN, "Maior que 800 MB: confira se não é um DVD ou vários discos juntos.")
     return a
 
 
@@ -307,7 +307,7 @@ def _analyze_zip(path: Path, original_name: str, a: Analysis, known_arcade: set[
     try:
         z = zipfile.ZipFile(path)
     except zipfile.BadZipFile:
-        a.add(ERROR, "O .zip esta corrompido ou nao e um zip.")
+        a.add(ERROR, "O .zip está corrompido ou não é um zip.")
         return a
     with z:
         bad = z.testzip()
@@ -316,7 +316,7 @@ def _analyze_zip(path: Path, original_name: str, a: Analysis, known_arcade: set[
             return a
         entries = [i for i in z.infolist() if not i.is_dir()]
         if not entries:
-            a.add(ERROR, "O .zip esta vazio.")
+            a.add(ERROR, "O .zip está vazio.")
             return a
         stem = PurePath(original_name).stem
         consoles = [i for i in entries if PurePath(i.filename).suffix.lower() in EXT_TO_SYSTEM]
@@ -343,10 +343,10 @@ def _analyze_zip(path: Path, original_name: str, a: Analysis, known_arcade: set[
                 return a
             sys_ = EXT_TO_SYSTEM[ext]
             if sys_ == "PS":
-                a.add(ERROR, "Imagem de disco dentro de .zip nao e suportada.")
+                a.add(ERROR, "Imagem de disco dentro de .zip não é suportada.")
                 return a
             if sys_ == "ATARI":
-                a.add(ERROR, "Jogos de Atari ficam soltos (.A26) no cartao; extraia o .zip e envie o arquivo.")
+                a.add(ERROR, "Jogos de Atari ficam soltos (.A26) no cartão; extraia o .zip e envie o arquivo.")
                 a.system = "ATARI"
                 return a
             a.system = _check_console(sys_, ext, data, info.file_size, a)
@@ -358,7 +358,7 @@ def _analyze_zip(path: Path, original_name: str, a: Analysis, known_arcade: set[
             PurePath(i.filename).suffix.lower() in EXT_TO_SYSTEM | {".txt": "", ".nfo": "", ".diz": ""}
             for i in entries
         ):
-            a.add(WARN, "O .zip tem a ROM junto com textos; sera usado como esta.")
+            a.add(WARN, "O .zip tem a ROM junto com textos; será usado como está.")
             # trata como o primeiro arquivo de console
             info = consoles[0]
             ext = PurePath(info.filename).suffix.lower()
@@ -371,7 +371,7 @@ def _analyze_zip(path: Path, original_name: str, a: Analysis, known_arcade: set[
             return a
 
         if consoles:
-            a.add(ERROR, "O .zip tem varias ROMs de console; envie um jogo por vez.")
+            a.add(ERROR, "O .zip tem várias ROMs de console; envie um jogo por vez.")
             return a
 
         # Arcade: varios arquivos de chip sem extensao de console.
@@ -381,12 +381,12 @@ def _analyze_zip(path: Path, original_name: str, a: Analysis, known_arcade: set[
         a.target_ext = ".zip"
         a.add(INFO, f"Parece um romset de arcade ({len(entries)} arquivos internos).")
         if len(entries) <= 3:
-            a.add(INFO, "Poucos arquivos: se for um clone, o zip do jogo original (pai) tambem precisa estar na pasta MAME.")
+            a.add(INFO, "Poucos arquivos: se for um clone, o zip do jogo original (pai) também precisa estar na pasta MAME.")
         if stem.lower() in known_arcade:
-            a.add(OK, f"O nome '{stem}' esta na lista de arcade do aparelho.")
+            a.add(OK, f"O nome '{stem}' está na lista de arcade do aparelho.")
         else:
-            a.add(WARN, f"O nome '{stem}' nao esta na lista de arcade do aparelho. "
-                        "O romset precisa ser da versao FBA/FBAlpha 2012 ou MAME 2000; de outra versao, nao abre.")
+            a.add(WARN, f"O nome '{stem}' não está na lista de arcade do aparelho. "
+                        "O romset precisa ser da versão FBA/FBAlpha 2012 ou MAME 2000; de outra versão, não abre.")
         if stem != stem.lower():
-            a.add(WARN, "Romsets de arcade usam nome curto em minusculas (ex.: 'kof98.zip'); nao renomeie.")
+            a.add(WARN, "Romsets de arcade usam nome curto em minusculas (ex.: 'kof98.zip'); não renomeie.")
     return a
