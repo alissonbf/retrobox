@@ -1,7 +1,7 @@
 # Design system do RetroBox
 
-Este documento é a fonte das regras visuais e de interação do RetroBox.
-A versão "viva" (renderizada pelo próprio app) fica em `/design`.
+Este documento guarda as **regras e decisões** (o porquê). A **referência de uso** (o quê e como) é a
+documentação viva em `/design`, gerada pelo próprio app a partir de `retrobox/design/catalog.py`.
 
 ## 1. Princípios
 
@@ -126,3 +126,24 @@ Texto (voz do app):
 - Erro explica o problema e, se der, como resolver.
 
 Testes: `tests/test_patterns.py` (comportamento das macros) e `tests/test_components.py` (regras de CSS valem para os padrões).
+
+## 6. Documentação viva
+
+`/design` é montada a partir de três fontes, sem HTML de exemplo escrito à mão:
+
+| Fonte | Vira na página |
+|---|---|
+| `retrobox/design/tokens.json` | temas, paletas, cores semânticas, contraste, escalas |
+| `retrobox/design/catalog.py` | princípios; para cada componente e padrão: resumo, "use quando", "evite", exemplos |
+| `static/components.css`, `static/patterns.css`, `templates/_patterns.html` | a aparência e a estrutura dos exemplos |
+
+Cada exemplo do catálogo é um trecho de template: a página **renderiza** o trecho e **mostra o mesmo trecho** em
+"Ver código". O exemplo e o código não podem discordar, porque são o mesmo texto.
+
+`tests/test_catalog.py` confere a cobertura nos dois sentidos:
+- todo bloco `rb-` do CSS tem entrada no catálogo; toda variante (`--x`) aparece em algum exemplo;
+- toda macro de `_patterns.html` aparece em algum exemplo;
+- todo exemplo só usa classes que existem no CSS (pega erro de digitação);
+- os princípios do catálogo são os mesmos deste arquivo; toda entrada tem "use quando" e "evite".
+
+Para documentar algo novo: adicione um `Entry` em `catalog.py` (id, resumo, use, avoid, exemplos, classes) e rode os testes.

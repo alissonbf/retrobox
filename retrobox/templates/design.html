@@ -1,382 +1,280 @@
 {% extends "base.html" %}
 {% import "_patterns.html" as p %}
-{% block title %}Design · RetroBox{% endblock %}
+{% block title %}Design system · RetroBox{% endblock %}
 {% block head %}
 <!-- Fontes pixeladas pelo Google Fonts enquanto nao decidimos servi-las pelo app (funcionar offline). -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen&display=swap">
 <style>
-  /* Estilos so da documentacao. Usam os tokens novos (--space-*, --font-*, --color-*). */
-  .ds h3 { margin: var(--space-5) 0 var(--space-2); font-size: var(--font-size-lg); }
-  .ds p.lead { color: var(--muted); margin: 0 0 var(--space-3); }
-  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--space-2); }
-  .swatch { border: 1px solid var(--line); font-size: var(--font-size-xs); }
-  .swatch .chip { height: 44px; }
-  .swatch div:last-child { padding: var(--space-1) var(--space-2); }
-  .swatch code { display: block; font-size: 11px; color: var(--muted); }
-  .palette-name { font-family: var(--font-mono); font-size: var(--font-size-sm); margin: var(--space-4) 0 var(--space-2); }
-  table.tokens { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
-  table.tokens th { text-align: left; color: var(--muted); font-weight: 500; padding: var(--space-1) var(--space-2);
-    border-bottom: 1px solid var(--line); font-size: var(--font-size-xs); }
-  table.tokens td { padding: var(--space-2); border-bottom: 1px solid var(--line); vertical-align: middle; }
-  .pair { display: inline-flex; align-items: center; gap: var(--space-2); }
-  .dot { width: 28px; height: 20px; border: 1px solid var(--line); display: inline-block; vertical-align: middle; }
-  .scale-row { display: grid; grid-template-columns: 96px 60px 1fr; gap: var(--space-3); align-items: center; padding: 2px 0; }
-  .bar { height: 12px; background: var(--color-action); }
-  .type-row { display: grid; grid-template-columns: 150px 1fr; gap: var(--space-3); align-items: baseline;
-    padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
-  .type-row code { font-size: var(--font-size-xs); color: var(--muted); }
-  .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-5); }
-  .demo { background: var(--color-surface); color: var(--color-text); padding: var(--space-4); }
-  .demo small { display: block; color: var(--color-text-muted); font-family: var(--font-mono); font-size: 11px; margin-top: var(--space-2); }
-  .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--line); }
-  .theme-pane { padding: var(--space-4); background: var(--color-bg); color: var(--color-text); }
-  .theme-pane h4 { font-family: var(--font-display); font-size: var(--font-size-display-md); color: var(--color-title); margin: 0 0 var(--space-3); }
-  .theme-pane p { margin: 0 0 var(--space-3); }
-  .theme-pane .muted-t { color: var(--color-text-muted); }
-  .theme-pane .act { display: inline-block; background: var(--color-action); color: var(--color-on-action);
-    padding: var(--space-2) var(--space-4); font-weight: 700; box-shadow: var(--shadow-press) var(--color-action-shade); }
-  .theme-pane .lbl { font-family: var(--font-label); font-size: var(--font-size-display-sm); padding: 2px var(--space-2); margin-right: var(--space-1); }
-  @media (max-width: 760px) { .themes { grid-template-columns: 1fr; } }
-  .showcase { background: var(--color-bg); color: var(--color-text); padding: var(--space-5); border: 1px solid var(--line); }
-  .showcase h3 { color: var(--color-title); font: var(--font-size-display-md)/1.4 var(--font-display); margin: var(--space-6) 0 var(--space-2); }
-  .showcase h3:first-of-type { margin-top: 0; }
-  .showcase .why { color: var(--color-text-muted); font-size: var(--font-size-sm); margin: 0 0 var(--space-3); max-width: 70ch; }
-  .showcase .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
-  .showcase .cap { font: var(--font-size-xs) var(--font-mono); color: var(--color-text-muted); min-width: 110px; }
-  .showcase .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-5); }
-  .theme-switch { display: flex; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
-  .ok-mark { color: var(--ok); font-weight: 700; } .bad-mark { color: var(--err); font-weight: 700; }
+  /* Estilos so desta pagina de documentacao (prefixo ds-). Ela mesma segue o sistema: so tokens. */
+  .ds-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+  .ds-toc { position: sticky; top: var(--space-4); max-height: calc(100vh - var(--space-6)); overflow: auto;
+    font-size: var(--font-size-sm); padding-right: var(--space-2); }
+  .ds-toc__group { margin: var(--space-4) 0 var(--space-1); font: var(--font-size-display-sm) / 1.6 var(--font-label);
+    text-transform: uppercase; color: var(--color-text-muted); }
+  .ds-toc ul { list-style: none; margin: 0; padding: 0; }
+  .ds-toc a { display: block; padding: 2px var(--space-2); color: var(--color-text); text-decoration: none; border-left: 2px solid transparent; }
+  .ds-toc a:hover { border-left-color: var(--color-border-strong); }
+  .ds-toc a[aria-current="true"] { border-left-color: var(--color-action); font-weight: var(--font-weight-bold); }
+  .ds-toc a:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+  .ds-theme { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+  .ds-main { min-width: 0; background: var(--color-bg); color: var(--color-text); padding: var(--space-5); box-shadow: var(--frame); margin: var(--pixel); }
+  .ds-section { padding: var(--space-6) 0 var(--space-2); border-top: 2px solid var(--color-border); scroll-margin-top: var(--space-4); }
+  .ds-section:first-of-type { border-top: 0; }
+  .ds-h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-2);
+    font: var(--font-weight-bold) var(--font-size-xl) / 1.3 var(--font-body); color: var(--color-text); }
+  .ds-h2 code { font: var(--font-size-sm) var(--font-mono); color: var(--color-text-muted); }
+  .ds-h3 { margin: var(--space-5) 0 var(--space-2); font: var(--font-weight-bold) var(--font-size-md) / 1.3 var(--font-body); color: var(--color-title); }
+  .ds-lead { margin: 0 0 var(--space-4); max-width: 75ch; color: var(--color-text-muted); }
+  .ds-main p, .ds-main li { line-height: var(--font-leading-normal); }
+  .ds-main code { font-family: var(--font-mono); font-size: var(--font-size-sm); }
+
+  .ds-when { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin: 0 0 var(--space-3); font-size: var(--font-size-sm); }
+  .ds-when ul { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
+  .ds-when__title { font-weight: var(--font-weight-bold); }
+  .ds-when__title--yes { color: var(--color-success); }
+  .ds-when__title--no { color: var(--color-danger); }
+
+  .ds-demo { padding: var(--space-5); background: var(--color-surface); border: 1px solid var(--color-border); border-bottom: 0; }
+  .ds-demo > * + * { margin-top: var(--space-3); }
+  .ds-demo .rb-btn, .ds-demo .rb-tag, .ds-demo .rb-badge { margin-right: var(--space-2); }
+  .ds-code { position: relative; margin: 0 0 var(--space-3); border: 1px solid var(--color-border); background: var(--color-surface-sunken); }
+  .ds-code summary { cursor: pointer; padding: var(--space-2) var(--space-3); font-size: var(--font-size-sm); color: var(--color-text-muted); }
+  .ds-code summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+  .ds-code pre { margin: 0; padding: var(--space-3); overflow-x: auto; font: var(--font-size-xs) / 1.6 var(--font-mono); color: var(--color-text);
+    border-top: 1px solid var(--color-border); }
+  .ds-code .rb-btn { position: absolute; top: var(--space-1); right: var(--space-1); margin: 0; }
+
+  .ds-principles { margin: 0; padding-left: var(--space-5); }
+  .ds-principles li { margin-bottom: var(--space-2); }
+
+  .ds-themes { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--color-border); }
+  .ds-themes > div { padding: var(--space-4); background: var(--color-bg); color: var(--color-text); }
+  .ds-themes > div > * + * { margin-top: var(--space-3); }
+
+  .ds-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--space-2); }
+  .ds-swatch { border: 1px solid var(--color-border); font-size: var(--font-size-xs); }
+  .ds-swatch > span { display: block; height: 40px; }
+  .ds-swatch > div { padding: var(--space-1) var(--space-2); }
+  .ds-swatch code { display: block; color: var(--color-text-muted); }
+  .ds-palette { margin: var(--space-4) 0 var(--space-2); font: var(--font-size-sm) var(--font-mono); }
+  .ds-dot { display: inline-block; width: 28px; height: 20px; border: 1px solid var(--color-border); vertical-align: middle;
+    text-align: center; font: var(--font-weight-bold) var(--font-size-xs) / 18px var(--font-body); margin-right: var(--space-2); }
+  .ds-scale { display: grid; grid-template-columns: 96px 48px 1fr; gap: var(--space-3); align-items: center; padding: 2px 0; font-size: var(--font-size-sm); }
+  .ds-bar { height: 12px; background: var(--color-action); }
+  .ds-type { display: grid; grid-template-columns: 160px 1fr; gap: var(--space-3); align-items: baseline;
+    padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); }
+  .ds-type code { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+  .ds-forms { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-5); }
+  .ds-forms > div { background: var(--color-surface); padding: var(--space-4); margin: var(--pixel); font-size: var(--font-size-sm); }
+  .ds-forms code { display: block; margin-top: var(--space-2); color: var(--color-text-muted); }
+  .ds-ok { color: var(--color-success); font-weight: var(--font-weight-bold); }
+  .ds-bad { color: var(--color-danger); font-weight: var(--font-weight-bold); }
+
+  @media (max-width: 860px) {
+    .ds-layout { grid-template-columns: minmax(0, 1fr); }
+    .ds-toc { position: static; max-height: none; }
+    .ds-toc ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); }
+    .ds-main { padding: var(--space-4); }
+  }
+  @media (max-width: 600px) { .ds-when, .ds-themes { grid-template-columns: 1fr; } }
 </style>
 {% endblock %}
 
+{% macro entry_section(item) %}
+{% set e = item.e %}
+<section class="ds-section" id="{{ e.id }}">
+  <h2 class="ds-h2">{{ e.name }}
+    <span class="rb-tag">{{ "componente" if e.kind == "componente" else "padrão" }}</span>
+    {% if e.macro %}<code>p.{{ e.macro }}()</code>{% else %}<code>.{{ e.classes[0] }}</code>{% endif %}
+  </h2>
+  <p class="ds-lead">{{ e.summary }}</p>
+  <div class="ds-when">
+    <div><span class="ds-when__title ds-when__title--yes">✓ Use quando</span><ul>{% for u in e.use %}<li>{{ u }}</li>{% endfor %}</ul></div>
+    <div><span class="ds-when__title ds-when__title--no">✕ Evite</span><ul>{% for a in e.avoid %}<li>{{ a }}</li>{% endfor %}</ul></div>
+  </div>
+  {% for ex in item.examples %}
+    <h3 class="ds-h3">{{ ex.label }}</h3>
+    <div class="ds-demo">{{ ex.html }}</div>
+    <details class="ds-code">
+      <summary>Ver código</summary>
+      <button type="button" class="rb-btn rb-btn--secondary rb-btn--sm" data-copy>Copiar</button>
+      <pre><code>{{ ex.source }}</code></pre>
+    </details>
+  {% endfor %}
+</section>
+{% endmacro %}
+
 {% block content %}
-<div class="ds">
-<section class="card">
-  <h2>Design system · Etapas 2 a 4: tokens, componentes e padrões</h2>
-  <p class="lead">Direção escolhida: <strong>B · Fliperama noturno</strong>. Tudo nesta página é gerado a partir de
-    <code>retrobox/design/tokens.json</code>, a mesma fonte que gera <code>static/tokens.css</code>.</p>
-  <ol>
-    <li><strong>Primitivos</strong>: o que existe (a paleta, a escala). Nunca usados direto nos componentes.</li>
-    <li><strong>Semânticos</strong>: para que serve (<code>color-action</code>, <code>color-danger</code>). Mudam por tema.</li>
-    <li><strong>Componentes</strong> só leem semânticos (<code>static/components.css</code>). Trocar tema = trocar valores, não componentes.</li>
-    <li><strong>Padrões</strong> juntam componentes para resolver uma situação do app (<code>templates/_patterns.html</code> + <code>static/patterns.css</code>).</li>
-  </ol>
-</section>
-
-<section class="card">
-  <h2>Componentes</h2>
-  <p class="lead">Peças prontas, feitas só de tokens semânticos. Cada uma tem <strong>anatomia</strong> (as partes),
-    <strong>variantes</strong> (para que serve cada versão) e <strong>estados</strong> (como reage). Classes com prefixo
-    <code>rb-</code> para conviver com o CSS antigo até a migração (etapa 6). Teste o teclado: aperte Tab e veja o foco.</p>
-  <div class="theme-switch" role="group" aria-label="Tema da vitrine">
-    <span class="muted small">Tema das vitrines:</span>
-    <button type="button" class="rb-tag" aria-pressed="true" data-set-theme="">Sistema</button>
-    <button type="button" class="rb-tag" aria-pressed="false" data-set-theme="light">Claro</button>
-    <button type="button" class="rb-tag" aria-pressed="false" data-set-theme="dark">Escuro</button>
-  </div>
-  <div class="showcase" id="showcase" data-showcase>
-
-    <h3>Botão</h3>
-    <p class="why">Uma ação por tela é a <strong>primária</strong>. <strong>Secundária</strong> para alternativas, <strong>fantasma</strong>
-      para ações de baixo peso (cancelar, voltar), <strong>perigo</strong> só para destruir. Ao clicar, o botão afunda 1 pixel.</p>
-    <div class="row"><span class="cap">variantes</span>
-      <button class="rb-btn">Adicionar ao cartão</button>
-      <button class="rb-btn rb-btn--secondary">Revisar</button>
-      <button class="rb-btn rb-btn--ghost">Cancelar</button>
-      <button class="rb-btn rb-btn--danger">Mandar para a lixeira</button>
+<div class="ds-layout">
+  <nav class="ds-toc" aria-label="Índice do design system">
+    <p class="ds-toc__group">Tema</p>
+    <div class="ds-theme" role="group" aria-label="Tema da documentação">
+      <button type="button" class="rb-tag" aria-pressed="true" data-set-theme="">Sistema</button>
+      <button type="button" class="rb-tag" aria-pressed="false" data-set-theme="light">Claro</button>
+      <button type="button" class="rb-tag" aria-pressed="false" data-set-theme="dark">Escuro</button>
     </div>
-    <div class="row"><span class="cap">estados</span>
-      <button class="rb-btn" disabled>Desabilitado</button>
-      <button class="rb-btn" aria-busy="true">Gravando</button>
-      <button class="rb-btn rb-btn--secondary" aria-busy="true">Analisando</button>
-      <a class="rb-btn rb-btn--secondary" href="#showcase">Link com cara de botão</a>
-    </div>
-    <div class="row"><span class="cap">tamanho --sm</span>
-      <button class="rb-btn rb-btn--sm">Salvar</button>
-      <button class="rb-btn rb-btn--sm rb-btn--secondary">Editar</button>
-      <button class="rb-btn rb-btn--sm rb-btn--danger">Excluir</button>
-    </div>
+    <p class="ds-toc__group">Começo</p>
+    <ul><li><a href="#principios">Princípios</a></li><li><a href="#como-usar">Como usar</a></li></ul>
+    <p class="ds-toc__group">Tokens</p>
+    <ul>
+      <li><a href="#temas">Temas</a></li><li><a href="#cores">Cores primitivas</a></li>
+      <li><a href="#semanticas">Cores semânticas</a></li><li><a href="#contraste">Contraste</a></li>
+      <li><a href="#espaco">Espaçamento</a></li><li><a href="#tipografia">Tipografia</a></li><li><a href="#forma">Forma</a></li>
+    </ul>
+    <p class="ds-toc__group">Componentes</p>
+    <ul>{% for c in catalog.components %}<li><a href="#{{ c.e.id }}">{{ c.e.name }}</a></li>{% endfor %}</ul>
+    <p class="ds-toc__group">Padrões</p>
+    <ul>{% for c in catalog.patterns %}<li><a href="#{{ c.e.id }}">{{ c.e.name }}</a></li>{% endfor %}</ul>
+  </nav>
 
-    <h3>Campo de formulário</h3>
-    <p class="why">Rótulo sempre visível (placeholder não é rótulo). A dica explica antes; o erro explica depois, ligado ao campo por
-      <code>aria-describedby</code> para o leitor de tela anunciar.</p>
-    <div class="cols">
-      <div class="rb-field">
-        <label class="rb-field__label" for="ds-name">Nome do jogo</label>
-        <input class="rb-input" id="ds-name" value="Super Mario World" aria-describedby="ds-name-hint">
-        <span class="rb-field__hint" id="ds-name-hint">Aparece no menu do aparelho.</span>
+  <div class="ds-main" id="ds-main">
+    {{ p.page_header("Design system", "Direção B · Fliperama noturno. Esta página é gerada pelo próprio app: cada exemplo é renderizado a partir do mesmo código que você vê em \"Ver código\", então os dois nunca discordam.") }}
+
+    <section class="ds-section" id="principios">
+      <h2 class="ds-h2">Princípios</h2>
+      <p class="ds-lead">Decidem as dúvidas que as regras não cobrem. Em caso de conflito, vale a ordem.</p>
+      <ol class="ds-principles">
+        {% for title, text in catalog.principles %}<li><strong>{{ title }}</strong> {{ text }}</li>{% endfor %}
+      </ol>
+    </section>
+
+    <section class="ds-section" id="como-usar">
+      <h2 class="ds-h2">Como usar</h2>
+      <ol class="ds-principles">
+        <li><strong>Precisa resolver uma situação?</strong> Procure um <a href="#cabecalho">padrão</a> e chame a macro.</li>
+        <li><strong>Precisa de uma peça?</strong> Use um <a href="#botao">componente</a> pelas classes <code>rb-</code>.</li>
+        <li><strong>Nada serve?</strong> Escreva CSS só com tokens semânticos (<code>--color-action</code>, <code>--space-4</code>) e
+          considere propor um componente novo (veja o DESIGN.md).</li>
+      </ol>
+      <div class="ds-demo"><pre style="margin:0"><code>{{ '{%' }} import "_patterns.html" as p {{ '%}' }}
+{{ '{{' }} p.changes(plan) {{ '}}' }}
+&lt;button class="rb-btn rb-btn--danger"&gt;Mandar para a lixeira&lt;/button&gt;</code></pre></div>
+    </section>
+
+    <section class="ds-section" id="temas">
+      <h2 class="ds-h2">Temas</h2>
+      <p class="ds-lead">Mesmo HTML, mesmas variáveis. <code>data-theme</code> força um tema em qualquer elemento — inclusive nesta página, pelo seletor no índice.</p>
+      <div class="ds-themes">
+        {% for theme, label in (("light", "Claro"), ("dark", "Escuro")) %}
+        <div data-theme="{{ theme }}">
+          <strong style="font: var(--font-size-display-md) var(--font-display); color: var(--color-title)">{{ label }}</strong>
+          <p style="margin:0">Texto principal. <span style="color: var(--color-text-muted)">Texto secundário.</span></p>
+          <p style="margin:0"><span class="rb-badge rb-badge--success">OK</span> <span class="rb-badge rb-badge--warning">Aviso</span>
+            <span class="rb-badge rb-badge--danger">Erro</span> <span class="rb-badge">Info</span></p>
+          <button type="button" class="rb-btn">Ação principal</button>
+        </div>
+        {% endfor %}
       </div>
-      <div class="rb-field">
-        <label class="rb-field__label" for="ds-file">Arquivo</label>
-        <input class="rb-input" id="ds-file" value="mario/world.zip" aria-invalid="true" aria-describedby="ds-file-err">
-        <span class="rb-field__error" id="ds-file-err">Use só letras, números, espaço, ponto e hífen.</span>
-      </div>
-      <div class="rb-field">
-        <label class="rb-field__label" for="ds-sys">Sistema</label>
-        <select class="rb-select" id="ds-sys"><option>SFC (Super Nintendo)</option><option>GBA</option></select>
-      </div>
-      <div class="rb-field">
-        <label class="rb-field__label" for="ds-off">Pasta (fixa)</label>
-        <input class="rb-input" id="ds-off" value="SFC/" disabled>
-      </div>
-      <div class="rb-field">
-        <label class="rb-field__label" for="ds-notes">Observação</label>
-        <textarea class="rb-textarea" id="ds-notes">Tradução PT-BR</textarea>
-      </div>
-      <div class="rb-field">
-        <span class="rb-field__label">Opções</span>
-        <label class="rb-check"><input type="checkbox" checked> Marcar como favorito</label>
-        <label class="rb-check"><input type="checkbox"> Substituir a capa</label>
-      </div>
-    </div>
+    </section>
 
-    <h3>Badge × Tag</h3>
-    <p class="why"><strong>Badge</strong> diz o <em>estado</em> (funciona? deu erro?) e não é clicável: fonte pixel, cor de status.
-      <strong>Tag</strong> diz a <em>categoria</em> (sistema, favorito) e pode filtrar: neutra, arredondada. Antes o app misturava os dois papéis.</p>
-    <div class="row"><span class="cap">badge (status)</span>
-      <span class="rb-badge rb-badge--success">Funciona</span>
-      <span class="rb-badge rb-badge--warning">Aviso</span>
-      <span class="rb-badge rb-badge--danger">Erro</span>
-      <span class="rb-badge rb-badge--info">Info</span>
-    </div>
-    <div class="row"><span class="cap">tag (categoria)</span>
-      <span class="rb-tag">SFC</span><span class="rb-tag">★ favorito</span>
-      <button type="button" class="rb-tag" aria-pressed="true">GBA</button>
-      <button type="button" class="rb-tag" aria-pressed="false">MD</button>
-      <button type="button" class="rb-tag" aria-pressed="false">PS</button>
-    </div>
+    <section class="ds-section" id="cores">
+      <h2 class="ds-h2">Cores primitivas</h2>
+      <p class="ds-lead">A paleta bruta. Nunca usada direto em componentes. <code>night</code> é o "cinza" do sistema, puxado para o índigo.</p>
+      {% for name, shades in palettes %}
+        <p class="ds-palette">color.{{ name }}</p>
+        <div class="ds-swatches">
+          {% for shade, hexv in shades %}
+          <div class="ds-swatch"><span style="background:{{ hexv }}"></span><div>{{ shade }}<code>{{ hexv }}</code></div></div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </section>
 
-    <h3>Alerta</h3>
-    <p class="why">Mensagem sobre a tela ou a seção inteira. Mesmas quatro intenções do badge. A cor nunca é a única pista: o título diz o que é.</p>
-    <div class="rb-alert rb-alert--success"><strong class="rb-alert__title">Pronto</strong>3 jogos adicionados ao cartão.</div>
-    <div class="rb-alert rb-alert--warning"><strong class="rb-alert__title">Atenção</strong>Esta ROM é uma tradução; o aparelho pode não reconhecer o cabeçalho.</div>
-    <div class="rb-alert rb-alert--danger"><strong class="rb-alert__title">Não deu</strong>O zip está corrompido.</div>
-    <div class="rb-alert"><strong class="rb-alert__title">Dica</strong>Faça um backup antes de corrigir as listas.</div>
-
-    <h3>Cartão</h3>
-    <p class="why">Agrupa um assunto. Moldura com "cantos de pixel" em vez de borda arredondada; <code>--raised</code> ganha sombra dura para destacar.</p>
-    <div class="cols">
-      <div class="rb-card"><h4 class="rb-card__title">Saves</h4>74 saves sem jogo correspondente.</div>
-      <div class="rb-card rb-card--raised"><h4 class="rb-card__title">Backup</h4>Último backup: hoje, 14:02.</div>
-    </div>
-
-    <h3>Tabela</h3>
-    <p class="why">Cabeçalho em fonte de selo; números alinhados à direita; em tela pequena a tabela rola na horizontal em vez de quebrar palavras.</p>
-    <div class="rb-table-wrap">
-      <table class="rb-table">
-        <thead><tr><th>Arquivo</th><th>Sistema</th><th>Status</th><th class="rb-num">Tamanho</th></tr></thead>
+    <section class="ds-section" id="semanticas">
+      <h2 class="ds-h2">Cores semânticas</h2>
+      <p class="ds-lead">O nome diz <em>para que</em> a cor serve; o valor muda por tema.</p>
+      <div class="rb-table-wrap"><table class="rb-table">
+        <thead><tr><th>Token</th><th>Claro</th><th>Escuro</th></tr></thead>
         <tbody>
-          <tr><td>Chrono Trigger (USA).zip</td><td><span class="rb-tag">SFC</span></td><td><span class="rb-badge rb-badge--success">Funciona</span></td><td class="rb-num">2,1 MB</td></tr>
-          <tr><td>Castlevania - SOTN.img</td><td><span class="rb-tag">PS</span></td><td><span class="rb-badge rb-badge--warning">Aviso</span></td><td class="rb-num">612,4 MB</td></tr>
-          <tr><td>tribe.zip</td><td><span class="rb-tag">MD</span></td><td><span class="rb-badge rb-badge--danger">Erro</span></td><td class="rb-num">0,4 MB</td></tr>
+        {% for name, light, dark in semantic_rows %}
+          <tr><td><code>--{{ name }}</code></td>
+            <td class="rb-nowrap"><span class="ds-dot" style="background:{{ light.hex }}"></span><code>{{ light.ref }}</code></td>
+            <td class="rb-nowrap"><span class="ds-dot" style="background:{{ dark.hex }}"></span><code>{{ dark.ref }}</code></td></tr>
+        {% endfor %}
         </tbody>
-      </table>
-    </div>
+      </table></div>
+    </section>
 
-    <h3>Abas</h3>
-    <p class="why">Navegação entre telas irmãs. A atual usa <code>aria-current="page"</code>: o leitor de tela anuncia "página atual".</p>
-    <nav class="rb-tabs" aria-label="Exemplo de abas">
-      <a class="rb-tabs__item" href="#showcase" aria-current="page">Jogos</a>
-      <a class="rb-tabs__item" href="#showcase">Mídia</a>
-      <a class="rb-tabs__item" href="#showcase">Saves</a>
-      <a class="rb-tabs__item" href="#showcase">Backup</a>
-    </nav>
+    <section class="ds-section" id="contraste">
+      <h2 class="ds-h2">Contraste (WCAG)</h2>
+      <p class="ds-lead">Conferido pelo teste <code>tests/test_tokens.py</code>. 4,5:1 para texto; 3:1 para bordas, foco e texto grande.</p>
+      <div class="rb-table-wrap"><table class="rb-table">
+        <thead><tr><th>Texto</th><th>Fundo</th><th>Claro</th><th>Escuro</th><th class="rb-num">Mínimo</th></tr></thead>
+        <tbody>
+        {% for row in contrast_rows %}
+          <tr><td><code>{{ row.fg }}</code></td><td><code>{{ row.bg }}</code></td>
+            {% for r in (row.light, row.dark) %}
+            <td class="rb-nowrap"><span class="ds-dot" style="background:{{ r.bg_hex }};color:{{ r.fg_hex }}">Aa</span>{{ '%.2f' % r.ratio }}
+              <span class="{{ 'ds-ok' if r.ok else 'ds-bad' }}">{{ '✓' if r.ok else '✕' }}</span></td>
+            {% endfor %}
+            <td class="rb-num">{{ row.min }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </section>
 
-    <h3>Paginação</h3>
-    <p class="why">Alvos de 36 px (princípio 5). Reticências quando há muitas páginas; "anterior" desabilitado na primeira.</p>
-    <nav class="rb-pagination" aria-label="Páginas">
-      <a class="rb-pagination__item" aria-disabled="true">‹ Anterior</a>
-      <a class="rb-pagination__item" href="#showcase" aria-current="page">1</a>
-      <a class="rb-pagination__item" href="#showcase">2</a>
-      <a class="rb-pagination__item" href="#showcase">3</a>
-      <span class="rb-pagination__gap">…</span>
-      <a class="rb-pagination__item" href="#showcase">9</a>
-      <a class="rb-pagination__item" href="#showcase">Próxima ›</a>
-    </nav>
+    <section class="ds-section" id="espaco">
+      <h2 class="ds-h2">Espaçamento</h2>
+      <p class="ds-lead">Escala de base 4 px. Espaço entre coisas relacionadas é menor que entre grupos.</p>
+      {% for name, value in space %}
+        <div class="ds-scale"><code>--space-{{ name }}</code><span>{{ value }}</span><span class="ds-bar" style="width:{{ value }}"></span></div>
+      {% endfor %}
+    </section>
+
+    <section class="ds-section" id="tipografia">
+      <h2 class="ds-h2">Tipografia</h2>
+      <p class="ds-lead"><strong>display</strong> (pixel) só em títulos curtos e marca; <strong>label</strong> (pixel) só em selos; <strong>body</strong> no resto.</p>
+      <div class="ds-type"><code>display-lg 18px</code><span style="font:var(--font-size-display-lg) var(--font-display)">RetroBox</span></div>
+      <div class="ds-type"><code>display-md 14px</code><span style="font:var(--font-size-display-md) var(--font-display)">Jogos · Mídia</span></div>
+      <div class="ds-type"><code>display-sm 11px · label</code><span style="font:var(--font-size-display-sm) var(--font-label)">FUNCIONA · AVISO · ERRO</span></div>
+      {% for name in ("xl", "lg", "md", "sm", "xs") %}
+      <div class="ds-type"><code>{{ name }} {{ sizes[name] }} · body</code><span style="font-size:var(--font-size-{{ name }})">Super Mario World (USA) — ação, coração</span></div>
+      {% endfor %}
+      <div class="ds-type"><code>mono 13px</code><span style="font:var(--font-size-sm) var(--font-mono)">SFC/filelist.csv</span></div>
+    </section>
+
+    <section class="ds-section" id="forma">
+      <h2 class="ds-h2">Forma: pixel, raios e sombras</h2>
+      <p class="ds-lead">O "pixel" mede 4 px. Molduras e sombras duras, sem desfoque. Raio só de 2 px, em campos.</p>
+      <div class="ds-forms">
+        <div style="box-shadow: var(--frame)">Moldura de pixel<code>--frame</code></div>
+        <div style="box-shadow: var(--frame), var(--shadow-hard)">Moldura + sombra dura<code>--frame, --shadow-hard</code></div>
+        <div style="border: 2px solid var(--color-border-strong); border-radius: var(--radius-sm)">Campo<code>--radius-sm</code></div>
+        <div style="outline: 3px solid var(--color-focus); outline-offset: 3px">Foco visível<code>--color-focus</code></div>
+      </div>
+    </section>
+
+    {% for item in catalog.components %}{{ entry_section(item) }}{% endfor %}
+    {% for item in catalog.patterns %}{{ entry_section(item) }}{% endfor %}
   </div>
-</section>
+</div>
+
 <script>
-  // [data-theme] num elemento troca o tema só daquele trecho: prova de que os componentes leem só tokens.
+  // Tema: [data-theme] na area da documentacao troca o tema so dela.
   document.querySelectorAll("[data-set-theme]").forEach(b => b.addEventListener("click", () => {
-    document.querySelectorAll("[data-showcase]").forEach(sc => {
-      if (b.dataset.setTheme) sc.dataset.theme = b.dataset.setTheme; else delete sc.dataset.theme;
-    });
+    const main = document.getElementById("ds-main");
+    if (b.dataset.setTheme) main.dataset.theme = b.dataset.setTheme; else delete main.dataset.theme;
     document.querySelectorAll("[data-set-theme]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
   }));
+
+  // Copiar o codigo de um exemplo.
+  document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+    const text = b.parentElement.querySelector("pre").textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copiado ✓"; }
+    catch { b.textContent = "Selecione e copie"; getSelection().selectAllChildren(b.parentElement.querySelector("pre")); }
+    setTimeout(() => { b.textContent = "Copiar"; }, 1600);
+  }));
+
+  // Indice: marca a secao que esta na tela.
+  const links = new Map([...document.querySelectorAll(".ds-toc a")].map(a => [a.getAttribute("href").slice(1), a]));
+  const seen = new IntersectionObserver(items => items.forEach(it => {
+    if (!it.isIntersecting) return;
+    links.forEach(a => a.removeAttribute("aria-current"));
+    links.get(it.target.id)?.setAttribute("aria-current", "true");
+  }), { rootMargin: "0px 0px -70% 0px" });
+  document.querySelectorAll(".ds-section[id]").forEach(s => seen.observe(s));
 </script>
-
-<section class="card">
-  <h2>Padrões</h2>
-  <p class="lead">Um componente é uma peça; um <strong>padrão</strong> é a receita para uma situação que se repete, com estrutura,
-    comportamento e <em>texto</em>. Cada padrão é uma macro Jinja: a tela chama <code>{{ '{{' }} p.empty_state(...) {{ '}}' }}</code>
-    em vez de copiar HTML, então todas ficam iguais.</p>
-  <div class="showcase" data-showcase>
-
-    <h3>Cabeçalho de página</h3>
-    <p class="why">Onde estou, o que dá para fazer aqui. Título curto em fonte pixel; a ação principal da tela fica à direita; a linha de apoio dá contexto.</p>
-    {% call p.page_header("Jogos", "12.903 jogos em 12 sistemas. Clique num jogo para editar, trocar a capa ou ver os saves.") %}
-      <a class="rb-btn" href="#">Adicionar jogo</a>
-    {% endcall %}
-    {{ p.page_header("Editar jogo", back="#") }}
-
-    <h3>O que vai mudar</h3>
-    <p class="why">Princípio 1: mostrar antes de mudar. O selo <em>Prévia</em> e a frase "nada foi gravado ainda" deixam claro que é só uma simulação.
-      Erros bloqueiam (sem botão de aplicar); avisos só pedem atenção. Cada linha diz o tipo com símbolo e palavra, nunca só com cor.</p>
-    {% set demo_plan = {
-      "errors": [],
-      "warnings": ["Esta ROM é uma tradução; o aparelho pode não reconhecer o cabeçalho."],
-      "changes": [
-        {"action": "criar", "rel": "SFC/Chrono Trigger (PT-BR).zip", "desc": "ROM nova (2,1 MB)"},
-        {"action": "criar", "rel": "SFC/images/Chrono Trigger (PT-BR).png", "desc": "capa 320×240"},
-        {"action": "editar", "rel": "SFC/filelist.csv", "desc": "+1 linha"},
-        {"action": "editar", "rel": "cubegm/allfiles.lst", "desc": "+1 linha"},
-        {"action": "substituir", "rel": "cubegm/saves/Chrono Trigger (PT-BR).sav", "desc": "save enviado"},
-      ]} %}
-    <form onsubmit="return false">
-      {{ p.changes(demo_plan) }}
-      {{ p.actions("Aplicar no cartão", "#") }}
-    </form>
-    <p class="why" style="margin-top: var(--space-5)">Com erro: a lista vira explicação e não há botão de aplicar.</p>
-    {{ p.changes({"errors": ["O arquivo não é uma ROM de Game Boy Advance (cabeçalho inválido)."], "warnings": [], "changes": []}) }}
-
-    <h3>Confirmação destrutiva</h3>
-    <p class="why">Princípio 2: o destrutivo exige intenção. Diz o que some e se dá para voltar atrás; o botão é de perigo e o foco começa em
-      "Cancelar". Quando não há volta (apagar da lixeira), uma caixa obrigatória "Entendo…" — sem ela o navegador não envia o formulário.</p>
-    <div class="cols">
-      <form onsubmit="return false">
-        {{ p.danger_notice("Excluir 3 jogos e 2 saves") }}
-        {{ p.actions("Mandar para a lixeira", "#", danger=true) }}
-      </form>
-      <form onsubmit="alert('Enviado'); return false">
-        {{ p.danger_notice("Apagar de vez 1 item da lixeira", reversible=false) }}
-        {{ p.actions("Apagar de vez", "#", danger=true, irreversible=true) }}
-      </form>
-    </div>
-
-    <h3>Jogo</h3>
-    <p class="why">Princípio 4: o jogo é a estrela. A capa (4:3, a tela do aparelho) ocupa o bloco; a interface se resume a nome, sistema e, se preciso, um aviso.
-      Sem capa, um espaço do mesmo tamanho para a grade não pular.</p>
-    <div class="rb-game-grid">
-      {{ p.game_tile({"system": "SFC", "display": "Chrono Trigger", "favorite": true, "in_list": true}, "#", "/static/demo-cover.png") }}
-      {{ p.game_tile({"system": "GBA", "display": "Golden Sun", "favorite": false, "in_list": true}, "#") }}
-      {{ p.game_tile({"system": "MD", "display": "Streets of Rage 2 (um nome bem comprido para ver a quebra)", "favorite": false, "in_list": false}, "#") }}
-    </div>
-
-    <h3>Estado vazio</h3>
-    <p class="why">Nunca só "Nenhum resultado". Diz o que falta, o que isso significa e, se houver, o próximo passo.</p>
-    <div class="cols">
-      {{ p.empty_state("Nenhum jogo", "Nenhum jogo combina com este filtro. Tente outro sistema ou limpe a busca.", "#", "Limpar filtro") }}
-      {{ p.empty_state("Lixeira vazia", "Tudo o que você excluir pelo app fica aqui até ser restaurado ou apagado de vez.") }}
-    </div>
-  </div>
-</section>
-
-<section class="card">
-  <h2>Os dois temas lado a lado</h2>
-  <p class="lead">Mesmo HTML, mesmas variáveis. Cada painel força um tema com <code>data-theme</code>, que vale em qualquer elemento, não só no <code>&lt;html&gt;</code>.</p>
-  <div class="themes">
-    {% for theme, label in (("light", "Claro"), ("dark", "Escuro")) %}
-    <div class="theme-pane" data-theme="{{ theme }}">
-      <h4>{{ label }}</h4>
-      <p>Texto principal sobre o fundo. <span class="muted-t">Texto secundário.</span></p>
-      <p>
-        <span class="lbl" style="background:var(--color-success-subtle);color:var(--color-success)">OK</span>
-        <span class="lbl" style="background:var(--color-warning-subtle);color:var(--color-warning)">AVISO</span>
-        <span class="lbl" style="background:var(--color-danger-subtle);color:var(--color-danger)">ERRO</span>
-        <span class="lbl" style="background:var(--color-info-subtle);color:var(--color-info)">INFO</span>
-      </p>
-      <span class="act">Ação principal</span>
-    </div>
-    {% endfor %}
-  </div>
-</section>
-
-<section class="card">
-  <h2>Cores primitivas</h2>
-  <p class="lead">A paleta bruta. <code>night</code> é o "cinza" do sistema: neutros puxados para o índigo, para tudo combinar com o neon.</p>
-  {% for name, shades in palettes %}
-    <p class="palette-name">color.{{ name }}</p>
-    <div class="swatches">
-      {% for shade, hexv in shades %}
-      <div class="swatch"><div class="chip" style="background:{{ hexv }}"></div>
-        <div>{{ shade }}<code>{{ hexv }}</code></div></div>
-      {% endfor %}
-    </div>
-  {% endfor %}
-</section>
-
-<section class="card">
-  <h2>Cores semânticas</h2>
-  <p class="lead">Cada nome diz <em>para que</em> a cor serve. O valor muda por tema; o nome não.</p>
-  <table class="tokens">
-    <thead><tr><th>Token</th><th>Claro</th><th>Escuro</th></tr></thead>
-    <tbody>
-    {% for name, light, dark in semantic_rows %}
-      <tr>
-        <td><code>--{{ name }}</code></td>
-        <td><span class="pair"><span class="dot" style="background:{{ light.hex }}"></span><code>{{ light.ref }}</code></span></td>
-        <td><span class="pair"><span class="dot" style="background:{{ dark.hex }}"></span><code>{{ dark.ref }}</code></span></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</section>
-
-<section class="card">
-  <h2>Contraste (WCAG)</h2>
-  <p class="lead">Conferido automaticamente pelo teste <code>tests/test_tokens.py</code>: se alguém trocar uma cor e quebrar o contraste, o teste falha.
-    4,5:1 para texto; 3:1 para bordas, foco e texto grande.</p>
-  <table class="tokens">
-    <thead><tr><th>Texto</th><th>Fundo</th><th>Claro</th><th>Escuro</th><th>Mínimo</th></tr></thead>
-    <tbody>
-    {% for row in contrast_rows %}
-      <tr>
-        <td><code>{{ row.fg }}</code></td><td><code>{{ row.bg }}</code></td>
-        {% for r in (row.light, row.dark) %}
-        <td><span class="pair"><span class="dot" style="background:{{ r.bg_hex }};color:{{ r.fg_hex }};text-align:center;font-weight:700;font-size:12px;line-height:18px">Aa</span>
-          {{ '%.2f' % r.ratio }} <span class="{{ 'ok-mark' if r.ok else 'bad-mark' }}">{{ '✓' if r.ok else '✕' }}</span></span></td>
-        {% endfor %}
-        <td>{{ row.min }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</section>
-
-<section class="card">
-  <h2>Espaçamento</h2>
-  <p class="lead">Escala de base 4 px. Substitui os 32 valores soltos de hoje por 8 passos. Regra: espaço entre coisas relacionadas é menor que entre grupos.</p>
-  {% for name, value in space %}
-    <div class="scale-row"><code>--space-{{ name }}</code><span>{{ value }}</span><div class="bar" style="width:{{ value }}"></div></div>
-  {% endfor %}
-</section>
-
-<section class="card">
-  <h2>Tipografia</h2>
-  <p class="lead">Três famílias com papéis fixos: <strong>display</strong> (pixel, só títulos curtos e marca), <strong>label</strong> (pixel, só selos)
-    e <strong>body</strong> (legível, todo o resto). Escala de 8 tamanhos no lugar dos 8 tamanhos soltos de hoje — mas agora com nome e papel.</p>
-  <div class="type-row"><code>display-lg 18px</code><span style="font:var(--font-size-display-lg) var(--font-display)">RetroBox</span></div>
-  <div class="type-row"><code>display-md 14px</code><span style="font:var(--font-size-display-md) var(--font-display)">Jogos · Mídia</span></div>
-  <div class="type-row"><code>display-sm 11px · label</code><span style="font:var(--font-size-display-sm) var(--font-label)">FUNCIONA · AVISO · ERRO</span></div>
-  {% for name in ("xl", "lg", "md", "sm", "xs") %}
-  <div class="type-row"><code>{{ name }} {{ sizes[name] }} · body</code>
-    <span style="font-size:var(--font-size-{{ name }})">Super Mario World (USA) — ação, coração, não</span></div>
-  {% endfor %}
-  <div class="type-row"><code>mono 13px</code><span style="font:var(--font-size-sm) var(--font-mono)">SFC/filelist.csv</span></div>
-</section>
-
-<section class="card">
-  <h2>Forma: pixel, raios e sombras</h2>
-  <p class="lead">O "pixel" do sistema mede 4 px. Molduras e sombras são duras (sem desfoque), como em jogos de 8/16 bits.
-    Cantos arredondados quase não existem: só 2 px em campos de texto.</p>
-  <div class="demo-grid">
-    <div class="demo" style="box-shadow: var(--frame); margin: var(--pixel)">Moldura de pixel<small>--frame</small></div>
-    <div class="demo" style="box-shadow: var(--frame), var(--shadow-hard); margin: var(--pixel)">Moldura + sombra dura<small>--frame, --shadow-hard</small></div>
-    <div class="demo" style="border:2px solid var(--color-border-strong); border-radius: var(--radius-sm)">Campo (raio 2 px)<small>--radius-sm</small></div>
-    <div class="demo" style="outline: 3px solid var(--color-focus); outline-offset: 3px">Foco visível<small>--color-focus</small></div>
-  </div>
-</section>
-</div>
 {% endblock %}

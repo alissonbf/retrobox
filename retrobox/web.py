@@ -586,6 +586,29 @@ async def device_save(request: Request):
 
 
 # ------------------------------------------------------------------ design system
+def render_catalog() -> dict:
+    """Renderiza cada exemplo do catalogo. O mesmo texto vira o exemplo vivo e o codigo mostrado."""
+    from markupsafe import Markup
+
+    from .design import catalog
+    env = templates.env
+
+    def render(entry):
+        out = []
+        for ex in entry.examples:
+            html = env.from_string('{% import "_patterns.html" as p %}' + ex.source).render()
+            if ex.form:
+                html = f'<form onsubmit="return false">{html}</form>'
+            out.append({"label": ex.label, "source": ex.source, "html": Markup(html)})
+        return {"e": entry, "examples": out}
+
+    return {
+        "principles": catalog.PRINCIPLES,
+        "components": [render(e) for e in catalog.COMPONENTS],
+        "patterns": [render(e) for e in catalog.PATTERNS],
+    }
+
+
 @app.get("/design", response_class=HTMLResponse)
 def design_page(request: Request):
     from . import designtokens as dt
@@ -605,7 +628,7 @@ def design_page(request: Request):
     for r in report:
         by.setdefault((r["fg"], r["bg"]), {"fg": r["fg"], "bg": r["bg"], "min": r["min"]})[r["theme"]] = r
     return page(request, "design.html", {
-        "tab": "design", "palettes": palettes, "semantic_rows": semantic_rows, "contrast_rows": list(by.values()),
+        "tab": "design", "palettes": palettes, "catalog": render_catalog(), "semantic_rows": semantic_rows, "contrast_rows": list(by.values()),
         "space": list(t["primitive"]["space"].items()), "sizes": t["primitive"]["font"]["size"],
     })
 
