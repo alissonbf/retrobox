@@ -21,6 +21,7 @@ from .analyze import Analysis, Check, analyze
 from .backup import backup_files, make_backup, plan_restore_backup
 from .card import Card, Game, Plan, sanitize_stem, trash_entries
 from .maintenance import MAX_ITEMS, plan_fix, scan
+from . import media as mediamod
 from .savefiles import is_save_path, list_saves, plan_delete_saves, plan_upload_save
 from .cover import make_cover
 from .systems import SYSTEMS
@@ -412,6 +413,145 @@ async def backup_restore(request: Request, file: UploadFile | None = File(None),
     plan, meta = plan_restore_backup(card, d / "backup.zip")
     title = "Restaurar backup" + (f" de {meta['date'].replace('T', ' ')}" if meta.get("date") else "")
     return _confirm(request, plan, title, "/backup/restore", "/backup", {"job": job_id}, "Restaurar", tab="backup")
+
+
+# ------------------------------------------------------------------ midia
+THUMBS = DATA / "thumbs"
+
+
+def _media_cat(cat: str) -> str:
+    if cat not in mediamod.CATEGORIES:
+        raise HTTPException(404, "Categoria de mídia inválida.")
+    return cat
+
+
+@app.get("/media", response_class=HTMLResponse)
+def media_page(request: Request, cat: str = "Music"):
+    card = ready_card()
+    cat = _media_cat(cat)
+    files = mediamod.list_media(card, cat)
+    return page(request, "media.html", {
+        "tab": "media", "cat": cat, "c": mediamod.CATEGORIES[cat], "categories": mediamod.CATEGORIES,
+        "summary": mediamod.media_summary(card), "files": files, "total": sum(f.size for f in files),
+        "ffmpeg": mediamod.ffmpeg_path() is not None,
+    })
+
+
+def _media_file(rel: str) -> Path:
+    card = ready_card()
+    if not mediamod.is_media_path(rel):
+        raise HTTPException(404)
+    p = card.safe_path(rel)
+    if not p.is_file():
+        raise HTTPException(404)
+    return p
+
+
+@app.get("/media/file")
+def media_file(rel: str):
+    p = _media_file(rel)
+    return FileResponse(p, filename=p.name, content_disposition_type="inline")
+
+
+@app.get("/media/thumb")
+def media_thumb(rel: str):
+    p = _media_file(rel)
+    st = p.stat()
+    key = re.sub(r"[^\w.-]", "_", rel) + f"-{int(st.st_mtime)}-{st.st_size}.jpg"
+    out = THUMBS / key
+    if not out.is_file():
+        from PIL import Image, ImageOps
+        THUMBS.mkdir(parents=True, exist_ok=True)
+        try:
+            with Image.open(p) as im:
+                im = ImageOps.exif_transpose(im).convert("RGB")
+                im.thumbnail((320, 240))
+                im.save(out, "JPEG", quality=80)
+        except Exception:
+            raise HTTPException(404)
+    return FileResponse(out, media_type="image/jpeg")
+
+
+@app.post("/media/{cat}/upload", response_class=HTMLResponse)
+async def media_upload(request: Request, cat: str, files: list[UploadFile] | None = File(None),
+                       convert: str | None = Form(None), overwrite: str | None = Form(None),
+                       job: str = Form(""), confirm: str | None = Form(None)):
+    card = ready_card()
+    cat = _media_cat(cat)
+    if confirm:
+        d = _job_dir(job)
+        meta = json.loads((d / "job.json").read_text())
+        items = [mediamod.Prepared(original=i["original"], name=i["name"],
+                                   path=Path(i["path"]) if i["path"] else None, notes=i["notes"], error=i["error"])
+                 for i in meta["items"]]
+        for it in items:  # so aceita arquivos dentro da pasta do envio
+            if it.path and d not in it.path.parents:
+                raise HTTPException(400, "Envio inválido.")
+        plan = mediamod.plan_add(card, cat, items, meta["overwrite"])
+        card.apply(plan, BACKUPS, TRASH)
+        shutil.rmtree(d, ignore_errors=True)
+        return _done(request, plan, f"{mediamod.CATEGORIES[cat].label}: enviado",
+                     [(f"Ver {mediamod.CATEGORIES[cat].label.lower()}", f"/media?cat={cat}")], tab="media")
+    ups = [f for f in (files or []) if f.filename]
+    if not ups:
+        raise HTTPException(400, "Escolha ao menos um arquivo.")
+    _cleanup_jobs()
+    job_id = str(uuid.uuid4())
+    d = JOBS / job_id
+    (d / "in").mkdir(parents=True)
+    items = []
+    for n, up in enumerate(ups):
+        name = PurePath(up.filename).name
+        src = d / "in" / f"{n}{PurePath(name).suffix.lower()}"
+        with open(src, "wb") as fh:
+            shutil.copyfileobj(up.file, fh, 1024 * 1024)
+        items.append(mediamod.prepare(cat, name, src, d / "out" / str(n), convert=bool(convert)))
+    (d / "job.json").write_text(json.dumps({"overwrite": bool(overwrite), "items": [
+        {"original": i.original, "name": i.name, "path": str(i.path) if i.path else None,
+         "notes": i.notes, "error": i.error} for i in items]}, ensure_ascii=False))
+    plan = mediamod.plan_add(card, cat, items, bool(overwrite))
+    return _confirm(request, plan, f"Enviar para {mediamod.CATEGORIES[cat].label}", f"/media/{cat}/upload",
+                    f"/media?cat={cat}", {"job": job_id}, "Gravar no cartão", tab="media")
+
+
+@app.post("/media/rename", response_class=HTMLResponse)
+def media_rename(request: Request, rel: str = Form(...), stem: str = Form(""), confirm: str | None = Form(None)):
+    card = ready_card()
+    plan = mediamod.plan_rename(card, rel, stem)
+    cat = PurePath(rel).parts[0] if mediamod.is_media_path(rel) else "Music"
+    if not confirm:
+        return _confirm(request, plan, f"Renomear {PurePath(rel).name}", "/media/rename", f"/media?cat={cat}",
+                        {"rel": rel, "stem": stem}, "Renomear", tab="media")
+    card.apply(plan, BACKUPS, TRASH)
+    return RedirectResponse(f"/media?cat={cat}", status_code=303)
+
+
+@app.post("/media/delete", response_class=HTMLResponse)
+def media_delete(request: Request, rel: list[str] = Form([]), confirm: str | None = Form(None)):
+    card = ready_card()
+    if not rel:
+        raise HTTPException(400, "Nenhum arquivo selecionado.")
+    plan = mediamod.plan_delete(card, rel)
+    cat = PurePath(rel[0]).parts[0] if mediamod.is_media_path(rel[0]) else "Music"
+    if not confirm:
+        return page(request, "confirm.html", {
+            "tab": "media", "plan": plan, "title": f"Excluir {len(rel)} arquivo(s)", "action": "/media/delete",
+            "back": f"/media?cat={cat}", "hidden": {}, "hidden_multi": {"rel": rel}, "button": "Excluir",
+            "danger": True, "preview": None,
+        })
+    card.apply(plan, BACKUPS, TRASH)
+    return _done(request, plan, "Excluído", [("Voltar", f"/media?cat={cat}"), ("Lixeira", "/trash")], tab="media")
+
+
+@app.post("/media/to-bgm", response_class=HTMLResponse)
+def media_to_bgm(request: Request, rel: str = Form(...), confirm: str | None = Form(None)):
+    card = ready_card()
+    plan = mediamod.plan_to_bgm(card, rel)
+    if not confirm:
+        return _confirm(request, plan, "Usar como música do menu", "/media/to-bgm", "/media?cat=Music",
+                        {"rel": rel}, "Copiar para BGM", tab="media")
+    card.apply(plan, BACKUPS, TRASH)
+    return _done(request, plan, "Música do menu atualizada", [("Ver música do menu", "/media?cat=BGM")], tab="media")
 
 
 # ------------------------------------------------------------------ lixeira

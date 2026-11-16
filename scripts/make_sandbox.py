@@ -46,6 +46,10 @@ def main() -> None:
                     shutil.copy2(img, dst / folder / "images" / img.name)
 
     if args.amostra:
+        for folder in ("Music", "BGM", "Photo", "Ebook"):  # Movie fica de fora (arquivo grande)
+            if (src / folder).is_dir():
+                shutil.copytree(src / folder, dst / folder)
+        (dst / "Movie").mkdir(exist_ok=True)
         for sub in ("saves", "states"):
             base = src / "cubegm" / sub
             for p in base.rglob("*") if base.is_dir() else []:

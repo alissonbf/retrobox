@@ -7,6 +7,11 @@ Webapp local para gerenciar os jogos do **R36S (clone HiChip, frontend icube)**.
   forçar um emulador, trocar/remover a capa, favoritar e excluir.
 - **Adicionar**: uma ou várias ROMs de uma vez; analisa a compatibilidade, gera a capa 320x240
   e grava nas listas do cartão. No lote, cada capa é ligada à ROM de mesmo nome.
+- **Mídia**: música, música do menu (`BGM/`, só MP3), vídeos, fotos e ebooks. Envia vários arquivos
+  de uma vez convertendo para o que o aparelho toca melhor: vídeo em MP4 H.264 640x480, áudio em MP3,
+  fotos em JPEG até 1280x960 e ebooks `.txt` em UTF-8 (detecta GBK, Windows-1252, UTF-16).
+  Também renomeia, exclui (para a lixeira), toca/mostra a prévia e copia músicas para o menu.
+  A conversão de vídeo e áudio usa o `ffmpeg` do sistema ou o do pacote `imageio-ffmpeg` (extra `media`).
 - **Manutenção**: verifica o cartão e corrige com um clique: ROMs vazias/corrompidas, jogos fora da lista,
   linhas repetidas ou de jogos inexistentes (CSV, `allfiles.lst`, favoritos, recentes, `filelist.xml`),
   capas sem jogo, capas com nome quase igual ao do jogo (renomeia) e capas fora do padrão 320x240.
@@ -23,7 +28,7 @@ Toda alteração mostra antes o que vai mudar e faz backup das listas em `data/b
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e '.[dev]'
+.venv/bin/pip install -e '.[dev,media]'
 .venv/bin/uvicorn retrobox.web:app --port 8036
 ```
 

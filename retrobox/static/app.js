@@ -51,3 +51,11 @@ document.addEventListener('click', (ev) => {
   const all = boxes.every((b) => b.checked);
   boxes.forEach((b) => { b.checked = !all; });
 });
+
+// Formularios demorados (conversao de midia): mostra que esta trabalhando
+document.addEventListener('submit', (ev) => {
+  const form = ev.target;
+  if (!form.classList.contains('busy')) return;
+  const btn = form.querySelector('button[type=submit]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Convertendo… (vídeos podem levar alguns minutos)'; }
+});

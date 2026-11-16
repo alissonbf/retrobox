@@ -13,6 +13,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27"]
+# ffmpeg pronto para converter video/audio quando o sistema nao tem o ffmpeg instalado
+media = ["imageio-ffmpeg>=0.5"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

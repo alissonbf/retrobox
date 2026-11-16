@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ c.label }} · RetroBox{% endblock %}
+{% block content %}
+<section class="card">
+  <nav class="systems">
+    {% for key, cc in categories.items() %}
+      <a href="/media?cat={{ key }}" class="tag {{ 'on' if key == cat }}">{{ cc.label }} {{ summary[key][0] }}</a>
+    {% endfor %}
+  </nav>
+  <p class="muted">{{ files|length }} arquivo{{ 's' if files|length != 1 }} · {{ fmt_size(total) }} em <code>{{ cat }}/</code>.
+    {% if cat == 'BGM' %}O menu do aparelho toca as músicas desta pasta.{% endif %}</p>
+</section>
+
+<section class="card">
+  <h2>Enviar {{ c.label | lower }}</h2>
+  <p class="muted">{{ c.hint }}
+    {% if not ffmpeg %}<br><span class="warn-text">ffmpeg não encontrado: vídeos e áudios que precisam de conversão não podem ser enviados.
+      Instale com <code>sudo apt install ffmpeg</code> ou <code>pip install imageio-ffmpeg</code>.</span>{% endif %}</p>
+  <form method="post" action="/media/{{ cat }}/upload" enctype="multipart/form-data" class="busy">
+    <label>Arquivos <input type="file" name="files" multiple required accept="{{ (c.keep + c.convert) | join(',') }}"></label>
+    {% if cat == 'Movie' %}
+    <label class="inline"><input type="checkbox" name="convert" value="1" checked> Converter para MP4 H.264 640×480 (recomendado; pode levar alguns minutos)</label>
+    {% else %}<input type="hidden" name="convert" value="1">{% endif %}
+    <label class="inline"><input type="checkbox" name="overwrite" value="1"> Substituir se já existir</label>
+    <button type="submit">Preparar envio</button>
+  </form>
+</section>
+
+{% if files %}
+<form method="post" action="/media/delete" class="card">
+  {% if cat == 'Photo' %}
+  <div class="grid photos">
+    {% for f in files %}
+    <label class="game">
+      <img loading="lazy" src="/media/thumb?rel={{ f.rel | urlencode }}" alt="">
+      <span class="name"><input type="checkbox" name="rel" value="{{ f.rel }}"> {{ f.name }}</span>
+      <span class="meta">{{ fmt_size(f.size) }} · <a href="/media/file?rel={{ f.rel | urlencode }}" target="_blank">abrir</a></span>
+    </label>
+    {% endfor %}
+  </div>
+  {% else %}
+  <table class="batch media">
+    <thead><tr><th></th><th>Arquivo</th><th>Prévia</th><th>Tamanho</th><th></th></tr></thead>
+    <tbody>
+    {% for f in files %}
+      <tr>
+        <td><input type="checkbox" name="rel" value="{{ f.rel }}" aria-label="Selecionar {{ f.name }}"></td>
+        <td>{{ f.name }}<div class="muted small">{{ f.date }}</div></td>
+        <td>
+          {% if f.preview == 'audio' %}<audio controls preload="none" src="/media/file?rel={{ f.rel | urlencode }}"></audio>
+          {% elif f.preview == 'video' %}<a href="/media/file?rel={{ f.rel | urlencode }}" target="_blank">assistir</a>
+          {% elif f.preview == 'text' %}<a href="/media/file?rel={{ f.rel | urlencode }}" target="_blank">ler</a>
+          {% else %}<span class="muted small">{{ f.ext }}</span>{% endif %}
+        </td>
+        <td class="nowrap">{{ fmt_size(f.size) }}</td>
+        <td class="actions">
+          <details>
+            <summary>Renomear</summary>
+            <div class="row mt">
+              <input name="stem" value="{{ f.stem }}" form="rename-{{ loop.index }}" aria-label="Novo nome">
+              <button type="submit" form="rename-{{ loop.index }}" class="ghost">OK</button>
+            </div>
+          </details>
+          <a href="/media/file?rel={{ f.rel | urlencode }}" download>Baixar</a>
+          {% if cat == 'Music' and f.ext == '.mp3' %}<button type="submit" form="bgm-{{ loop.index }}" class="link">Usar no menu</button>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <div class="row mt">
+    <button type="button" class="ghost" data-check-all="rel">Marcar todos</button>
+    <button type="submit" class="danger">Excluir selecionados</button>
+  </div>
+</form>
+{% for f in files %}
+  <form id="rename-{{ loop.index }}" method="post" action="/media/rename" hidden>
+    <input type="hidden" name="rel" value="{{ f.rel }}">
+  </form>
+  {% if cat == 'Music' %}<form id="bgm-{{ loop.index }}" method="post" action="/media/to-bgm" hidden><input type="hidden" name="rel" value="{{ f.rel }}"></form>{% endif %}
+{% endfor %}
+{% else %}
+<section class="card"><p class="muted">Nenhum arquivo em {{ cat }}/.</p></section>
+{% endif %}
+{% endblock %}

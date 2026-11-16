@@ -82,3 +82,12 @@ def test_invalid_core_rejected(tmp_path, card):
     c, rom, a = _prep(tmp_path, card, snes_rom(), "x.sfc")
     assert not c.plan(a, rom, None, "x", "x", core="libemu_nes.so").ok
     assert [n for n, _ in c.cores_for(".sfc")] == ["Snes9x", "Snes9x 2010"]
+
+
+def test_written_files_keep_permissions(tmp_path, card):
+    import os
+    os.chmod(card / "SFC" / "filelist.csv", 0o755)
+    c, rom, a = _prep(tmp_path, card, snes_rom(), "Perm.sfc")
+    c.apply(c.plan(a, rom, make_cover(png_bytes()), "Perm", "Perm"), tmp_path / "bk")
+    assert (card / "SFC" / "filelist.csv").stat().st_mode & 0o777 == 0o755
+    assert (card / "SFC" / "Perm.zip").stat().st_mode & 0o777 == 0o644

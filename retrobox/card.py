@@ -592,6 +592,15 @@ def _copy_into(src: Path, f) -> None:
         shutil.copyfileobj(r, f, 1024 * 1024)
 
 
+def _keep_mode(tmp: str, dst: Path) -> None:
+    """mkstemp cria com 0600; usa a permissao do arquivo antigo ou 0644."""
+    try:
+        mode = dst.stat().st_mode & 0o777 if dst.exists() else 0o644
+        os.chmod(tmp, mode)
+    except OSError:
+        pass  # FAT32 ignora permissoes
+
+
 def _atomic_write(dst: Path, writer) -> None:
     fd, tmp = tempfile.mkstemp(prefix=".retrobox-", dir=dst.parent)
     try:
@@ -599,6 +608,7 @@ def _atomic_write(dst: Path, writer) -> None:
             writer(f)
             f.flush()
             os.fsync(f.fileno())
+        _keep_mode(tmp, dst)
         os.replace(tmp, dst)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
@@ -611,6 +621,7 @@ def _atomic_zip(dst: Path, src: Path, inner: str) -> None:
     try:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             z.write(src, arcname=inner)
+        _keep_mode(tmp, dst)
         os.replace(tmp, dst)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
