@@ -2,10 +2,6 @@
 {% import "_patterns.html" as p %}
 {% block title %}Design system · RetroBox{% endblock %}
 {% block head %}
-<!-- Fontes pixeladas pelo Google Fonts enquanto nao decidimos servi-las pelo app (funcionar offline). -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen&display=swap">
 <style>
   /* Estilos so desta pagina de documentacao (prefixo ds-). Ela mesma segue o sistema: so tokens. */
   .ds-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-6); align-items: start; }

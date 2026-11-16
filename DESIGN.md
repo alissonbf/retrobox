@@ -27,6 +27,8 @@ Frases curtas que decidem as dúvidas que as regras não cobrem. Em caso de conf
 **Escolhida: B · Fliperama noturno.** Para não cansar a vista (o risco dessa direção), o neon fica só
 em acentos — ação principal, foco, títulos — e as superfícies grandes usam o índigo dessaturado `night`.
 Fontes: *Press Start 2P* só na marca e em títulos curtos; *Silkscreen* só em selos; fonte do sistema no resto.
+As duas fontes pixeladas são servidas pelo app (`static/fonts.css` + `static/fonts/`, licença SIL OFL 1.1, só os blocos
+latin e latin-ext): o app funciona sem internet, e `tests/test_templates.py` barra qualquer recurso externo.
 
 Direções exploradas na etapa 1:
 

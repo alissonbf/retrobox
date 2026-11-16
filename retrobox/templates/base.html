@@ -8,10 +8,8 @@
     // Tema escolhido pela pessoa (antes do CSS, para a pagina nao piscar no tema errado).
     try { const t = localStorage.getItem("rb-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
-  <!-- Fontes pixeladas (marca, titulos curtos e selos) pelo Google Fonts; sem internet, cai na fonte do sistema. -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen&display=swap">
+  <link rel="preload" href="/static/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/fonts.css?v={{ asset_v }}">
   <link rel="stylesheet" href="/static/tokens.css?v={{ asset_v }}">
   <link rel="stylesheet" href="/static/layout.css?v={{ asset_v }}">
   <link rel="stylesheet" href="/static/components.css?v={{ asset_v }}">

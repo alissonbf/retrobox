@@ -51,3 +51,26 @@ def test_screens_only_use_design_system_classes():
 def test_old_stylesheet_is_gone():
     assert not (ROOT / "static" / "style.css").exists()
     assert "style.css" not in (ROOT / "templates" / "base.html").read_text("utf-8")
+
+
+def test_works_offline():
+    """Nenhuma tela nem CSS carrega recurso de fora (fontes, scripts, estilos): o app funciona sem internet."""
+    sources = {p.name: p.read_text("utf-8") for p in TEMPLATES}
+    sources |= {p.name: p.read_text("utf-8") for p in (ROOT / "static").glob("*.css")}
+    bad = {name: sorted(set(re.findall(r"""(?:href|src)=["'](https?://[^"']+)|url\(["']?(https?://[^)"']+)""", text)))
+           for name, text in sources.items()}
+    bad = {k: v for k, v in bad.items() if v}
+    assert not bad, f"recurso externo (o app precisa funcionar offline): {bad}"
+
+
+def test_font_files_are_served_with_license(tmp_path, monkeypatch, card):
+    from test_web import _client
+    client, _ = _client(tmp_path, monkeypatch, card)
+    css = client.get("/static/fonts.css").text
+    files = re.findall(r'url\("(fonts/[^"]+)"\)', css)
+    assert len(files) == 4
+    for f in files:
+        r = client.get(f"/static/{f}")
+        assert r.status_code == 200 and r.content[:4] == b"wOF2", f
+    for lic in ("OFL-PressStart2P.txt", "OFL-Silkscreen.txt"):
+        assert "SIL OPEN FONT LICENSE" in client.get(f"/static/fonts/{lic}").text

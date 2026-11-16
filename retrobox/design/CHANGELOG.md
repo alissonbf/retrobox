@@ -4,6 +4,10 @@ Versão no formato MAIOR.MENOR.CORREÇÃO (a regra de cada número está no DESI
 A versão mais recente fica em cima e precisa ser igual a `VERSION` em `retrobox/design/catalog.py`
 (o teste `tests/test_governance.py` confere).
 
+## 1.0.1 — 2026-11-16
+
+- Mudado: as fontes Press Start 2P e Silkscreen são servidas pelo app (`static/fonts/`, licença SIL OFL 1.1); o app não depende mais do Google Fonts e funciona sem internet.
+
 ## 1.0.0 — 2026-11-16
 
 Primeira versão estável: todas as telas do app usam o sistema.
