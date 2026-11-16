@@ -55,6 +55,15 @@ Depois informe `data/sandbox-card` como pasta do cartão.
 .venv/bin/pytest -q
 ```
 
+Para conferir mudanças no analisador contra as ROMs reais do cartão (só lê; leva uns 15 minutos no cartão inteiro):
+
+```bash
+.venv/bin/python scripts/varrer_roms.py ../R36s            # resumo + lista dos erros
+.venv/bin/python scripts/varrer_roms.py ../R36s --sistema GBA --mostrar error,warn
+```
+
+As ROMs do cartão funcionam no aparelho, então todo `error` nessa varredura é suspeito de falso positivo.
+
 ## Design system
 
 A interface segue um design system próprio (direção "Fliperama noturno") e navega sem recarregar a página

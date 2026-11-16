@@ -107,11 +107,14 @@ def check_gba(data: bytes, a: Analysis) -> None:
         a.add(ERROR, "Arquivo pequeno demais para ser uma ROM de GBA.")
         return
     chk = (-(sum(data[0xA0:0xBD]) + 0x19)) & 0xFF
+    branch = data[3] == 0xEA  # toda ROM de GBA comeca com um salto ARM ("b inicio"); hacks mantem
     if data[0xB2] == 0x96 and chk == data[0xBD]:
         a.title = _ascii(data[0xA0:0xAC])
         a.add(OK, f"Cabeçalho GBA válido (código {_ascii(data[0xAC:0xB0])}).")
-    else:
+    elif branch or data[0xB2] == 0x96:
         a.add(WARN, "Checksum do cabeçalho GBA não confere (hack ou dump alterado).")
+    else:
+        a.add(ERROR, "Não parece uma ROM de GBA: falta a instrução de início e o cabeçalho não confere.")
     if len(data) > 32 * 1024 * 1024:
         a.add(ERROR, "Maior que 32 MB: não é uma ROM de GBA válida.")
 
@@ -124,11 +127,14 @@ def check_gb(data: bytes, a: Analysis) -> str | None:
     x = 0
     for b in data[0x134:0x14D]:
         x = (x - b - 1) & 0xFF
-    logo_ok = data[0x104:0x108] == b"\xCE\xED\x66\x66"
+    logo_ok = data[0x104:0x108] == b"\xCE\xED\x66\x66"  # logotipo da Nintendo: o aparelho original exige
     if logo_ok and x == data[0x14D]:
         a.add(OK, "Cabeçalho Game Boy válido.")
-    else:
+    elif logo_ok or x == data[0x14D]:
         a.add(WARN, "Cabeçalho Game Boy não confere (hack ou dump alterado).")
+    else:
+        a.add(ERROR, "Não parece uma ROM de Game Boy: falta o logotipo da Nintendo e o checksum não confere.")
+        return None
     a.title = _ascii(data[0x134:0x143])
     cgb = data[0x143]
     if cgb == 0xC0:
@@ -251,7 +257,27 @@ def analyze(path: Path, original_name: str, known_arcade: set[str] | None = None
     return a
 
 
+EMPTY_SHARE = 0.99  # acima disto, o arquivo e "praticamente um byte so": nao e um jogo
+
+
+def empty_share(data: bytes) -> tuple[float, int]:
+    """Fracao do byte mais comum e qual e ele. ROMs de verdade tem codigo e graficos variados;
+    um arquivo so de zeros (ou de 0xFF) e copia que falhou, arquivo errado ou cartucho mal lido."""
+    if not data:
+        return 1.0, 0
+    counts = [0] * 256
+    for b in data[:1 << 20]:  # o primeiro 1 MB basta
+        counts[b] += 1
+    top = max(range(256), key=counts.__getitem__)
+    return counts[top] / min(len(data), 1 << 20), top
+
+
 def _check_console(sys_: str, ext: str, data: bytes, size: int, a: Analysis) -> str | None:
+    share, byte = empty_share(data)
+    if share >= EMPTY_SHARE:
+        a.add(ERROR, f"O arquivo está praticamente vazio ({share:.0%} do conteúdo é o byte 0x{byte:02X}): "
+                     "não é uma ROM, ou a cópia falhou.")
+        return None
     if sys_ == "FC":
         check_nes(data, ext, a)
     elif sys_ == "SFC":

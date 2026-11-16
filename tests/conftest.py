@@ -52,8 +52,15 @@ def card(tmp_path: Path) -> Path:
     return root
 
 
+def filler(n: int, seed: int = 1) -> bytearray:
+    """Conteudo pseudoaleatorio fixo, no lugar de zeros: ROM de verdade tem codigo variado,
+    e o analisador recusa arquivo "praticamente vazio"."""
+    import random
+    return bytearray(random.Random(seed).randbytes(n))
+
+
 def snes_rom(title=b"SUPER TEST GAME      ", hirom=False, copier=False, chip=0x00) -> bytes:
-    data = bytearray(0x20000)
+    data = filler(0x20000)
     base = 0xFFC0 if hirom else 0x7FC0
     data[base:base + 21] = title[:21].ljust(21)
     data[base + 0x16] = chip
@@ -62,7 +69,8 @@ def snes_rom(title=b"SUPER TEST GAME      ", hirom=False, copier=False, chip=0x0
 
 
 def gba_rom(title=b"TESTGAME") -> bytes:
-    data = bytearray(0x200)
+    data = filler(0x200)
+    data[0:4] = b"\x2E\x00\x00\xEA"  # b inicio
     data[0xA0:0xAC] = title.ljust(12, b"\x00")
     data[0xAC:0xB0] = b"ATST"
     data[0xB2] = 0x96
@@ -71,7 +79,7 @@ def gba_rom(title=b"TESTGAME") -> bytes:
 
 
 def gb_rom(cgb=0x00) -> bytes:
-    data = bytearray(0x8000)
+    data = filler(0x8000)
     data[0x104:0x108] = b"\xCE\xED\x66\x66"
     data[0x134:0x13C] = b"TESTGB\x00\x00"
     data[0x143] = cgb
@@ -83,7 +91,7 @@ def gb_rom(cgb=0x00) -> bytes:
 
 
 def nes_rom() -> bytes:
-    return b"NES\x1a\x02\x01\x10\x00" + b"\x00" * 8 + b"\x00" * (32768 + 8192)
+    return b"NES\x1a\x02\x01\x10\x00" + b"\x00" * 8 + bytes(filler(32768 + 8192))
 
 
 def ps_raw_image() -> bytes:
