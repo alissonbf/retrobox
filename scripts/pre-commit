@@ -1,0 +1,4 @@
+#!/bin/sh
+# Gancho opcional do git: confere o design system antes de cada commit.
+# Instalar (uma vez):  cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+exec .venv/bin/python scripts/check_design.py

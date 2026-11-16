@@ -588,7 +588,7 @@ async def device_save(request: Request):
 # ------------------------------------------------------------------ design system
 def render_catalog() -> dict:
     """Renderiza cada exemplo do catalogo. O mesmo texto vira o exemplo vivo e o codigo mostrado."""
-    from markupsafe import Markup
+    from markupsafe import Markup, escape
 
     from .design import catalog
     env = templates.env
@@ -602,7 +602,19 @@ def render_catalog() -> dict:
             out.append({"label": ex.label, "source": ex.source, "html": Markup(html)})
         return {"e": entry, "examples": out}
 
+    # registro de mudancas: "## 1.0.0 — data" seguido de "- Categoria: texto"
+    import re as _re
+    from .design import governance
+    changelog = []
+    for block in _re.split(r"^## ", governance.CHANGELOG.read_text("utf-8"), flags=_re.M)[1:]:
+        head, _, body = block.partition("\n")
+        version, _, date = head.partition(" — ")
+        items = [(cat, Markup(_re.sub(r"`([^`]+)`", r"<code>\1</code>", str(escape(text)))))  # escapa antes de marcar
+                 for cat, text in _re.findall(r"^- (\w+): (.+)$", body, flags=_re.M)]
+        changelog.append({"version": version.strip(), "date": date.strip(), "items": items})
+
     return {
+        "version": catalog.VERSION, "changelog": changelog, "deprecated": catalog.DEPRECATED,
         "principles": catalog.PRINCIPLES,
         "components": [render(e) for e in catalog.COMPONENTS],
         "patterns": [render(e) for e in catalog.PATTERNS],

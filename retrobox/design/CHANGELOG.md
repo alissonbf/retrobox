@@ -1,0 +1,34 @@
+# Registro de mudanças do design system
+
+Versão no formato MAIOR.MENOR.CORREÇÃO (a regra de cada número está no DESIGN.md, seção 8).
+A versão mais recente fica em cima e precisa ser igual a `VERSION` em `retrobox/design/catalog.py`
+(o teste `tests/test_governance.py` confere).
+
+## 1.0.0 — 2026-11-16
+
+Primeira versão estável: todas as telas do app usam o sistema.
+
+- Adicionado: `layout.css` (base mínima, casca do app, utilitários `rb-row`, `rb-stack`, `rb-split`, `rb-grow`, `rb-fit`, `rb-gap-*`).
+- Adicionado: componentes Lista de checagem, Ficha, Capa, Detalhes; `rb-fieldset` e `rb-range` no Campo.
+- Adicionado: macros `level_badge`, `checks`, `pagination`; `changes(applied=true)` para o resultado gravado.
+- Adicionado: tema claro/escuro escolhido na barra do topo.
+- Mudado: "Apagar de vez" na Lixeira passa a usar a confirmação destrutiva irreversível.
+- Removido: `style.css` antigo.
+- Adicionado: governança (regras de evolução, proposta, descontinuação, `scripts/check_design.py`).
+
+## 0.4.0 — 2026-11-16
+
+- Adicionado: documentação viva em `/design` gerada de `catalog.py`; teste de cobertura da documentação.
+
+## 0.3.0 — 2026-11-16
+
+- Adicionado: padrões Cabeçalho de página, O que vai mudar, Barra de ações, Confirmação destrutiva, Jogo, Estado vazio.
+
+## 0.2.0 — 2026-11-16
+
+- Adicionado: componentes Botão, Campo, Badge, Tag, Alerta, Cartão, Tabela, Abas, Paginação.
+- Mudado: `[data-theme]` passa a valer em qualquer elemento.
+
+## 0.1.0 — 2026-11-16
+
+- Adicionado: princípios, direção B (Fliperama noturno), tokens primitivos e semânticos, checagem de contraste.

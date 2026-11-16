@@ -55,6 +55,23 @@ Depois informe `data/sandbox-card` como pasta do cartão.
 .venv/bin/pytest -q
 ```
 
+## Design system
+
+A interface segue um design system próprio (direção "Fliperama noturno"):
+
+- documentação viva em <http://127.0.0.1:8036/design>;
+- regras e decisões em `DESIGN.md`;
+- registro de mudanças em `retrobox/design/CHANGELOG.md`.
+
+Antes de mexer em telas ou CSS, leia `DESIGN.md`, seção 8, e confira tudo com:
+
+```bash
+.venv/bin/python scripts/check_design.py
+```
+
+Opcional: para rodar essa conferência a cada commit, instale o gancho do git com
+`cp scripts/pre-commit .git/hooks/pre-commit`.
+
 ## O que o app faz
 
 1. **Análise** (`retrobox/analyze.py`): identifica o sistema pela extensão e pelo cabeçalho

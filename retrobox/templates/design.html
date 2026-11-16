@@ -117,7 +117,8 @@
       <button type="button" class="rb-tag" aria-pressed="false" data-set-theme="dark">Escuro</button>
     </div>
     <p class="ds-toc__group">Começo</p>
-    <ul><li><a href="#principios">Princípios</a></li><li><a href="#como-usar">Como usar</a></li></ul>
+    <ul><li><a href="#principios">Princípios</a></li><li><a href="#como-usar">Como usar</a></li>
+      <li><a href="#governanca">Governança</a></li><li><a href="#mudancas">Mudanças</a></li></ul>
     <p class="ds-toc__group">Tokens</p>
     <ul>
       <li><a href="#temas">Temas</a></li><li><a href="#cores">Cores primitivas</a></li>
@@ -131,7 +132,7 @@
   </nav>
 
   <div class="ds-main" id="ds-main">
-    {{ p.page_header("Design system", "Direção B · Fliperama noturno. Esta página é gerada pelo próprio app: cada exemplo é renderizado a partir do mesmo código que você vê em \"Ver código\", então os dois nunca discordam.") }}
+    {{ p.page_header("Design system " ~ catalog.version, "Direção B · Fliperama noturno. Esta página é gerada pelo próprio app: cada exemplo é renderizado a partir do mesmo código que você vê em \"Ver código\", então os dois nunca discordam.") }}
 
     <section class="ds-section" id="principios">
       <h2 class="ds-h2">Princípios</h2>
@@ -152,6 +153,50 @@
       <div class="ds-demo"><pre style="margin:0"><code>{{ '{%' }} import "_patterns.html" as p {{ '%}' }}
 {{ '{{' }} p.changes(plan) {{ '}}' }}
 &lt;button class="rb-btn rb-btn--danger"&gt;Mandar para a lixeira&lt;/button&gt;</code></pre></div>
+    </section>
+
+    <section class="ds-section" id="governanca">
+      <h2 class="ds-h2">Governança</h2>
+      <p class="ds-lead">Como o sistema muda sem virar bagunça. Regras completas no <code>DESIGN.md</code>, seção 8.</p>
+      <h3 class="ds-h3">Antes de criar algo novo</h3>
+      <ol class="ds-principles">
+        <li>Um <a href="#cabecalho">padrão</a> resolve? Use a macro.</li>
+        <li>Um <a href="#botao">componente</a> resolve? Use as classes <code>rb-</code>.</li>
+        <li>Uma <strong>variante</strong> de um componente resolve? Adicione <code>rb-x--y</code> (versão MENOR).</li>
+        <li>É só arranjo? Use ou crie um utilitário de <a href="#layout">layout</a>.</li>
+        <li>Nada disso? Escreva uma <strong>proposta</strong> (situação, por que o que existe não serve, anatomia, estados,
+          acessibilidade, use quando/evite). Componente novo precisa servir em pelo menos duas telas.</li>
+      </ol>
+      <h3 class="ds-h3">Versão</h3>
+      <div class="rb-table-wrap"><table class="rb-table">
+        <thead><tr><th>Muda</th><th>Quando</th><th>Exemplo</th></tr></thead>
+        <tbody>
+          <tr><td class="rb-nowrap">CORREÇÃO 1.0.<strong>1</strong></td><td>ajuste sem mudar nome nem uso</td><td>contraste de uma cor</td></tr>
+          <tr><td class="rb-nowrap">MENOR 1.<strong>1</strong>.0</td><td>algo novo, nada quebra</td><td>componente, variante, token</td></tr>
+          <tr><td class="rb-nowrap">MAIOR <strong>2</strong>.0.0</td><td>algo que as telas usam muda ou sai</td><td>classe renomeada ou removida</td></tr>
+        </tbody>
+      </table></div>
+      <h3 class="ds-h3">Descontinuados</h3>
+      {% if catalog.deprecated %}
+        <ul>{% for old, new in catalog.deprecated.items() %}<li><code>{{ old }}</code> → {{ new }}</li>{% endfor %}</ul>
+      {% else %}
+        <p class="ds-lead">Nenhum. Ao descontinuar, a classe entra em <code>DEPRECATED</code> (catalog.py), o teste barra novos usos e ela sai na próxima versão MAIOR.</p>
+      {% endif %}
+      <h3 class="ds-h3">Conferir tudo</h3>
+      <div class="ds-demo"><pre style="margin:0"><code>.venv/bin/python scripts/check_design.py</code></pre></div>
+    </section>
+
+    <section class="ds-section" id="mudancas">
+      <h2 class="ds-h2">Mudanças</h2>
+      <p class="ds-lead">Gerado de <code>retrobox/design/CHANGELOG.md</code>.</p>
+      {% for rel in catalog.changelog %}
+        <h3 class="ds-h3">{{ rel.version }} <span class="rb-text-muted rb-text-small">{{ rel.date }}</span></h3>
+        <ul class="rb-checklist">
+          {% for cat, text in rel["items"] %}
+            <li class="rb-checklist__item rb-checklist__item--{{ {'Adicionado': 'ok', 'Removido': 'error', 'Descontinuado': 'warn'}.get(cat, 'info') }}"><span><strong>{{ cat }}:</strong> {{ text }}</span></li>
+          {% endfor %}
+        </ul>
+      {% endfor %}
     </section>
 
     <section class="ds-section" id="temas">

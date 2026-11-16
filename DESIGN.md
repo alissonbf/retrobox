@@ -173,3 +173,73 @@ Regras que os testes garantem (`tests/test_templates.py`):
 - seletores de elemento só em `layout.css`, só os da lista permitida, e só com propriedades de cor e fonte.
 
 Falta um arranjo? Crie um utilitário em `layout.css` e documente no catálogo, em vez de `style=`.
+
+## 8. Governança: como o sistema evolui
+
+Um design system sem regras de mudança vira, em poucos meses, o CSS antigo de novo. Estas regras dizem
+**quem decide o quê**, **como propor** e **como mudar sem quebrar**. O dono do sistema é o dono do app;
+estas regras valem também para mim (Claude) quando eu mexer nas telas.
+
+### 8.1 Antes de criar algo novo (árvore de decisão)
+
+1. **Um padrão resolve a situação?** Use a macro (`/design`, seção Padrões).
+2. **Um componente resolve?** Use as classes `rb-`.
+3. **Uma variante de um componente existente resolve?** (ex.: botão menor, alerta de outro tipo)
+   Adicione a variante (`rb-x--y`) no componente. É uma mudança MENOR.
+4. **É só arranjo (lado a lado, espaço)?** Use ou crie um utilitário em `layout.css`.
+5. **Nada disso?** Proponha um componente ou padrão novo (8.2).
+
+Nunca: `style=` numa tela, cor em hex fora do `tokens.json`, cópia de um componente com outro nome.
+
+### 8.2 Proposta de componente, padrão ou token
+
+Copie para a conversa ou para um commit antes de construir:
+
+```markdown
+**Proposta:** <nome>  (componente | padrão | token)
+**Situação:** em que tela(s) aparece e qual problema resolve
+**Por que o que existe não serve:** (passe pela árvore 8.1)
+**Anatomia / valor:** partes (componente), estrutura (padrão) ou papel (token)
+**Variantes e estados:** …
+**Acessibilidade:** foco, rótulos, contraste, o que o leitor de tela anuncia
+**Use quando / Evite:** …
+```
+
+Regra dos três: um componente novo precisa servir em **pelo menos duas telas** (ou uma tela e um uso
+claro a seguir). Coisa de uma tela só fica na tela, como composição dos componentes existentes.
+
+### 8.3 Tokens
+
+- **Primitivo novo** (uma cor, um passo de escala): só quando um semântico precisar dele.
+- **Semântico novo**: só quando o *papel* é novo. "Preciso de um rosa mais claro" não é papel;
+  "fundo de item selecionado" é.
+- Todo par texto/fundo novo entra em `contrast.pairs` e precisa passar nos dois temas.
+- Depois de editar: `.venv/bin/python scripts/build_tokens.py`.
+
+### 8.4 Versão (MAIOR.MENOR.CORREÇÃO)
+
+A versão fica em `retrobox/design/catalog.py` (`VERSION`) e cada mudança vai para
+`retrobox/design/CHANGELOG.md` (Adicionado, Mudado, Descontinuado, Removido, Corrigido).
+
+| Muda | Quando | Exemplo |
+|---|---|---|
+| CORREÇÃO (1.0.**1**) | ajuste sem mudar nome nem uso | contraste de uma cor, espaço errado |
+| MENOR (1.**1**.0) | algo novo, nada quebra | componente, variante, token, macro nova |
+| MAIOR (**2**.0.0) | algo que telas usam muda ou sai | classe renomeada/removida, macro com parâmetro novo obrigatório |
+
+### 8.5 Descontinuar sem quebrar
+
+1. Marque em `DEPRECATED` (`catalog.py`): `"rb-velho": "use rb-novo"`. Versão MENOR, registre em "Descontinuado".
+2. A classe continua no CSS, mas o teste `test_governance.py` falha se uma tela ainda a usa — migre as telas.
+3. Na próxima versão MAIOR, apague do CSS e de `DEPRECATED`; registre em "Removido".
+
+### 8.6 Checklist de revisão (toda mudança visual)
+
+- [ ] Passou pela árvore 8.1; nada duplicado.
+- [ ] Só tokens semânticos; nenhuma cor/espaço solto; nenhum `style=` nas telas.
+- [ ] Foco visível; funciona só com teclado; alvos ≥ 32 px (36 px nos controles).
+- [ ] Claro e escuro conferidos; contraste passa; nada estoura em 360 px.
+- [ ] Texto segue a voz do app (verbo no botão; consequência concreta na mensagem).
+- [ ] Documentado no catálogo (`/design`) com "Use quando" e "Evite".
+- [ ] `VERSION` e `CHANGELOG.md` atualizados.
+- [ ] `.venv/bin/python scripts/check_design.py` passa.
