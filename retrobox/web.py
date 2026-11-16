@@ -585,6 +585,32 @@ async def device_save(request: Request):
     return _done(request, plan, "Configurações gravadas", [("Voltar", "/device")], tab="device")
 
 
+# ------------------------------------------------------------------ design system
+DIRECTIONS = [
+    ("a", "LCD de bolso", "Verdes de tela de LCD monocromática de portátil antigo. Calmo e nostálgico; "
+                          "o desafio é diferenciar status (verde de sucesso num app todo verde)."),
+    ("b", "Fliperama noturno", "Índigo com neon magenta e ciano, como gabinetes de arcade. Energético; "
+                               "o desafio é não cansar a vista em telas longas."),
+    ("c", "Console de sala", "Plástico creme, vermelho de detalhe e botões roxos dos consoles de mesa. "
+                             "Acolhedor e legível; o desafio é o tema escuro não perder a identidade."),
+]
+
+
+@app.get("/design", response_class=HTMLResponse)
+def design_page(request: Request):
+    sample = {"name": "Super Mario World (USA)", "cover": None, "count": 0}
+    card = current_card()
+    if card and not card.problems():
+        summary = card.summary()
+        sample["count"] = sum(summary.values())
+        for s in ("SFC", "GBA", "FC", "MD"):
+            g = next((g for g in card.library(s) if g.covers), None)
+            if g:
+                sample.update(name=g.display, cover=f"/cover/{g.system}/{quote(g.covers[0])}")
+                break
+    return page(request, "design.html", {"tab": "design", "directions": DIRECTIONS, "sample": sample})
+
+
 # ------------------------------------------------------------------ lixeira
 def _trash_dir(entry: str) -> Path:
     if not re.fullmatch(r"[0-9-]+", entry) or not (TRASH / entry / "manifest.json").is_file():
