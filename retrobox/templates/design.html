@@ -1,7 +1,33 @@
 {% extends "base.html" %}
 {% import "_patterns.html" as p %}
 {% block title %}Design system · RetroBox{% endblock %}
-{% block head %}
+
+{% macro entry_section(item) %}
+{% set e = item.e %}
+<section class="ds-section" id="{{ e.id }}">
+  <h2 class="ds-h2">{{ e.name }}
+    <span class="rb-tag">{{ "componente" if e.kind == "componente" else "padrão" }}</span>
+    {% if e.macro %}<code>p.{{ e.macro }}()</code>{% else %}<code>.{{ e.classes[0] }}</code>{% endif %}
+  </h2>
+  <p class="ds-lead">{{ e.summary }}</p>
+  <div class="ds-when">
+    <div><span class="ds-when__title ds-when__title--yes">✓ Use quando</span><ul>{% for u in e.use %}<li>{{ u }}</li>{% endfor %}</ul></div>
+    <div><span class="ds-when__title ds-when__title--no">✕ Evite</span><ul>{% for a in e.avoid %}<li>{{ a }}</li>{% endfor %}</ul></div>
+  </div>
+  {% for ex in item.examples %}
+    <h3 class="ds-h3">{{ ex.label }}</h3>
+    <div class="ds-demo">{{ ex.html }}</div>
+    <details class="ds-code">
+      <summary>Ver código</summary>
+      <button type="button" class="rb-btn rb-btn--secondary rb-btn--sm" data-copy>Copiar</button>
+      <pre><code>{{ ex.source }}</code></pre>
+    </details>
+  {% endfor %}
+</section>
+{% endmacro %}
+
+{% block content %}
+<!-- No <body>, nao no <head>: o htmx troca so o <body> ao navegar. -->
 <style>
   /* Estilos so desta pagina de documentacao (prefixo ds-). Ela mesma segue o sistema: so tokens. */
   .ds-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
@@ -77,33 +103,6 @@
   }
   @media (max-width: 600px) { .ds-when, .ds-themes { grid-template-columns: 1fr; } }
 </style>
-{% endblock %}
-
-{% macro entry_section(item) %}
-{% set e = item.e %}
-<section class="ds-section" id="{{ e.id }}">
-  <h2 class="ds-h2">{{ e.name }}
-    <span class="rb-tag">{{ "componente" if e.kind == "componente" else "padrão" }}</span>
-    {% if e.macro %}<code>p.{{ e.macro }}()</code>{% else %}<code>.{{ e.classes[0] }}</code>{% endif %}
-  </h2>
-  <p class="ds-lead">{{ e.summary }}</p>
-  <div class="ds-when">
-    <div><span class="ds-when__title ds-when__title--yes">✓ Use quando</span><ul>{% for u in e.use %}<li>{{ u }}</li>{% endfor %}</ul></div>
-    <div><span class="ds-when__title ds-when__title--no">✕ Evite</span><ul>{% for a in e.avoid %}<li>{{ a }}</li>{% endfor %}</ul></div>
-  </div>
-  {% for ex in item.examples %}
-    <h3 class="ds-h3">{{ ex.label }}</h3>
-    <div class="ds-demo">{{ ex.html }}</div>
-    <details class="ds-code">
-      <summary>Ver código</summary>
-      <button type="button" class="rb-btn rb-btn--secondary rb-btn--sm" data-copy>Copiar</button>
-      <pre><code>{{ ex.source }}</code></pre>
-    </details>
-  {% endfor %}
-</section>
-{% endmacro %}
-
-{% block content %}
 <div class="ds-layout">
   <nav class="ds-toc" aria-label="Índice do design system">
     <p class="ds-toc__group">Tema</p>
@@ -294,6 +293,7 @@
 </div>
 
 <script>
+(() => {  // IIFE: o htmx pode rodar este script de novo a cada visita; sem ela, `const` repetido daria erro
   // Tema: [data-theme] na area da documentacao troca o tema so dela.
   document.querySelectorAll("[data-set-theme]").forEach(b => b.addEventListener("click", () => {
     const main = document.getElementById("ds-main");
@@ -317,5 +317,6 @@
     links.get(it.target.id)?.setAttribute("aria-current", "true");
   }), { rootMargin: "0px 0px -70% 0px" });
   document.querySelectorAll(".ds-section[id]").forEach(s => seen.observe(s));
+})();
 </script>
 {% endblock %}

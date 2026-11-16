@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from textwrap import dedent
 
 # Versao do design system. Ao mudar, registre em retrobox/design/CHANGELOG.md (regras: DESIGN.md, secao 8).
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 # Classes descontinuadas: classe -> o que usar no lugar. Continuam funcionando por uma versao MENOR;
 # o teste falha se uma tela ainda as usa, e a classe sai do CSS na proxima versao MAIOR.
@@ -311,6 +311,16 @@ COMPONENTS = [
                 </details>
             """),
         ],
+    ),
+    Entry(
+        "carregando", "componente", "Barra de carregando",
+        "Faixa no topo enquanto o app espera o servidor. Aparece só depois de 150 ms, para não piscar em cliques rápidos.",
+        use=["Já está ligada em todas as páginas (base.html): o htmx a acende a cada clique ou envio."],
+        avoid=["Uma segunda barra na mesma tela.", "Para operações longas com etapas (conversão de vídeo): diga no botão o que está acontecendo (data-busy)."],
+        classes=["rb-progress"],
+        examples=[Example("Acesa (aqui com --inline, para caber no exemplo)", """
+            <div class="rb-progress rb-progress--inline is-on" aria-hidden="true"></div>
+        """)],
     ),
     Entry(
         "layout", "componente", "Layout e texto",

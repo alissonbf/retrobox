@@ -36,6 +36,16 @@ CONFIG = DATA / "config.json"
 PAGE_SIZE = 60
 
 app = FastAPI(title="RetroBox")
+
+
+@app.middleware("http")
+async def htmx_history(request: Request, call_next):
+    """Tela gerada por um envio (POST) nao entra no historico do navegador: o endereco dela so aceita POST,
+    entao F5 ou Voltar dariam erro. Se o POST redireciona (303), o htmx segue e registra a pagina final."""
+    response = await call_next(request)
+    if request.method == "POST" and request.headers.get("hx-request") and not 300 <= response.status_code < 400:
+        response.headers["HX-Push-Url"] = "false"
+    return response
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 # {{ "SFC" | console }} -> "Super Nintendo": as telas mostram o console, nao o codigo da pasta

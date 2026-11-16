@@ -14,9 +14,16 @@
   <link rel="stylesheet" href="/static/layout.css?v={{ asset_v }}">
   <link rel="stylesheet" href="/static/components.css?v={{ asset_v }}">
   <link rel="stylesheet" href="/static/patterns.css?v={{ asset_v }}">
+  <!-- Navegacao fluida: o htmx troca so o <body> nos cliques e formularios, sem recarregar a pagina.
+       historyCacheSize 0: Voltar/Avancar busca a pagina de novo (nunca mostra uma copia velha do cartao).
+       responseHandling: erros (4xx/5xx) tambem aparecem na tela. -->
+  <meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "[45]..", "swap": true, "error": true}]}'>
+  <script src="/static/vendor/htmx-2.0.4.min.js" defer></script>
+  <script src="/static/app.js?v={{ asset_v }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body>
+<body hx-boost="true" hx-indicator="#rb-progress">
+<div id="rb-progress" class="rb-progress" aria-hidden="true"></div>
 <header class="rb-topbar">
   <a class="rb-brand" href="/games">RetroBox</a>
   <nav class="rb-tabs" aria-label="Menu principal">
@@ -31,6 +38,5 @@
 <main class="rb-main">
 {% block content %}{% endblock %}
 </main>
-<script src="/static/app.js?v={{ asset_v }}"></script>
 </body>
 </html>

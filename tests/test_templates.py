@@ -74,3 +74,55 @@ def test_font_files_are_served_with_license(tmp_path, monkeypatch, card):
         assert r.status_code == 200 and r.content[:4] == b"wOF2", f
     for lic in ("OFL-PressStart2P.txt", "OFL-Silkscreen.txt"):
         assert "SIL OPEN FONT LICENSE" in client.get(f"/static/fonts/{lic}").text
+
+
+# ---------------------------------------------------------------- navegacao fluida (htmx)
+# O htmx (hx-boost) busca a pagina nova e troca so o <body>. Daí tres regras:
+
+def test_htmx_is_local_and_boost_is_on():
+    base = (ROOT / "templates" / "base.html").read_text("utf-8")
+    assert 'hx-boost="true"' in base and "/static/vendor/htmx-" in base
+    vendor = next((ROOT / "static" / "vendor").glob("htmx-*.min.js"))
+    assert vendor.read_text("utf-8").startswith("var htmx=")
+    assert (ROOT / "static" / "vendor" / "LICENSE-htmx.txt").is_file()
+
+
+def test_page_styles_live_in_the_body():
+    """1. O <head> nao e trocado: estilo ou script de uma pagina no {% block head %} sumiria ao navegar."""
+    bad = [p.name for p in TEMPLATES if p.name != "base.html" and "{% block head %}" in p.read_text("utf-8")]
+    assert not bad, f"block head numa pagina (nao chega com o htmx): {bad}"
+
+
+def test_downloads_and_new_tabs_are_not_boosted():
+    """2. Download, nova aba e javascript: precisam do navegador, nao do htmx (senao o zip vira o <body>)."""
+    special = re.compile(r'\sdownload[\s>]|target="_blank"|javascript:|/backup/download|/saves/file|/media/file')
+    bad = []
+    for p in TEMPLATES:
+        if p.name == "design.html":
+            continue
+        for tag in re.findall(r"<a\s[^>]*>", p.read_text("utf-8")):
+            if special.search(tag) and 'hx-boost="false"' not in tag:
+                bad.append(f"{p.name}: {tag[:80]}")
+    assert not bad, f"link que precisa de hx-boost=\"false\": {bad}"
+
+
+def test_page_scripts_can_run_twice():
+    """3. Script de pagina roda de novo a cada visita: precisa estar numa IIFE (const repetido quebraria)."""
+    bad = []
+    for p in TEMPLATES:
+        for body in re.findall(r"<script>(.*?)</script>", p.read_text("utf-8"), flags=re.S):
+            code = re.sub(r"//[^\n]*", "", body).strip()
+            if p.name != "base.html" and not code.startswith("(() =>"):
+                bad.append(p.name)
+    assert not bad, f"script de pagina fora de IIFE: {bad}"
+
+
+def test_post_screens_stay_out_of_history(tmp_path, monkeypatch, card):
+    """Previa vinda de um POST nao entra no historico (F5/Voltar nela dariam erro 405)."""
+    from test_web import _client
+    client, _ = _client(tmp_path, monkeypatch, card)
+    hx = {"HX-Request": "true", "HX-Boosted": "true"}
+    r = client.post("/game/SFC/Old.zip/edit", data={"display": "Outro nome", "stem": "Old"}, headers=hx)
+    assert r.status_code == 200 and r.headers.get("HX-Push-Url") == "false"
+    assert "HX-Push-Url" not in client.get("/games", headers=hx).headers
+    assert "HX-Push-Url" not in client.post("/game/SFC/Old.zip/edit", data={"display": "x", "stem": "Old"}).headers

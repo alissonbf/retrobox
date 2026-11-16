@@ -57,7 +57,8 @@ Depois informe `data/sandbox-card` como pasta do cartão.
 
 ## Design system
 
-A interface segue um design system próprio (direção "Fliperama noturno"):
+A interface segue um design system próprio (direção "Fliperama noturno") e navega sem recarregar a página
+(htmx, servido pelo app; regras em `DESIGN.md`, seção 9):
 
 - documentação viva em <http://127.0.0.1:8036/design>;
 - regras e decisões em `DESIGN.md`;

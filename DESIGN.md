@@ -245,3 +245,21 @@ A versão fica em `retrobox/design/catalog.py` (`VERSION`) e cada mudança vai p
 - [ ] Documentado no catálogo (`/design`) com "Use quando" e "Evite".
 - [ ] `VERSION` e `CHANGELOG.md` atualizados.
 - [ ] `.venv/bin/python scripts/check_design.py` passa.
+
+## 9. Navegação fluida (htmx)
+
+O app usa **htmx 2.0.4** (`static/vendor/`, servido pelo app, licença 0BSD) com `hx-boost` no `<body>`:
+links e formulários buscam a página nova e trocam só o `<body>`, sem recarregar. O servidor continua
+devolvendo páginas inteiras (Jinja); nada mudou nas rotas.
+
+Regras (conferidas em `tests/test_templates.py`):
+- **O `<head>` não é trocado**: nenhuma página usa `{% block head %}`; estilo de página fica no `<body>`.
+- **Script de página roda de novo a cada visita**: precisa ser uma IIFE (`(() => { ... })();`).
+  Comportamentos gerais ficam em `static/app.js`, carregado uma vez, escutando no `document`.
+- **Download, nova aba e `javascript:`** levam `hx-boost="false"` (senão o arquivo viraria o `<body>`).
+- **Tela vinda de POST não entra no histórico** (o servidor responde `HX-Push-Url: false`): F5 ou Voltar nela
+  dariam erro. POST que redireciona registra a página final.
+- **Voltar/Avançar busca a página de novo** (`historyCacheSize: 0`): nunca mostra uma cópia velha do cartão.
+- Erros (4xx/5xx) também aparecem na tela (`responseHandling` no `<meta name="htmx-config">`).
+- Trocar só um pedaço da página: `hx-post` + `hx-target` + `hx-headers='{"X-Fragment": "1"}'` (o servidor
+  devolve o fragmento). Exemplo: Adicionar → análise → gravar.

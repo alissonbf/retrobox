@@ -4,6 +4,12 @@ Versão no formato MAIOR.MENOR.CORREÇÃO (a regra de cada número está no DESI
 A versão mais recente fica em cima e precisa ser igual a `VERSION` em `retrobox/design/catalog.py`
 (o teste `tests/test_governance.py` confere).
 
+## 1.2.0 — 2026-11-16
+
+- Adicionado: componente Barra de carregando (`rb-progress`), ligado em todas as páginas.
+- Mudado: navegação fluida com htmx 2.0.4 (`hx-boost` no `<body>`, servido pelo app em `static/vendor/`): cliques e formulários trocam só o conteúdo, sem recarregar a página.
+- Mudado: o estilo de `/design` fica no `<body>` e scripts de página usam IIFE, porque o htmx só troca o `<body>` e pode rodar o script de novo.
+
 ## 1.1.0 — 2026-11-16
 
 - Adicionado: parte `rb-tag__count` na Tag, para a contagem ("Game Boy 40") com contraste certo também na tag selecionada.

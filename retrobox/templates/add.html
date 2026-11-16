@@ -4,7 +4,8 @@
 {% block content %}
 {{ p.page_header("Adicionar jogos", "Envie uma ou várias ROMs. O app confere se funcionam no aparelho, prepara a capa em 320×240 e mostra o que vai mudar antes de gravar.") }}
 <section class="rb-card">
-  <form id="upload" action="/analyze" method="post" enctype="multipart/form-data" data-target="#result">
+  <form id="upload" action="/analyze" method="post" enctype="multipart/form-data"
+        hx-post="/analyze" hx-target="#result" hx-headers='{"X-Fragment": "1"}'>
     <div class="rb-field">
       <label class="rb-field__label" for="f-rom">ROMs</label>
       <input class="rb-input" id="f-rom" type="file" name="rom" multiple required aria-describedby="f-rom-hint">

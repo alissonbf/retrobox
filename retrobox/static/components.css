@@ -298,8 +298,27 @@ a.rb-pagination__item:hover { border-color: var(--color-border-strong); }
 }
 .rb-details__list > li { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); overflow-wrap: anywhere; }
 
+/* ===================================================================== barra de carregando
+ * Uma faixa de 1 pixel no topo enquanto o app espera o servidor (o htmx poe .htmx-request nela).
+ * Só aparece depois de 150 ms: navegação rápida não pisca. Blocos andando em degraus, como num jogo 8-bit.
+ */
+.rb-progress {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: var(--pixel);
+  background: repeating-linear-gradient(90deg, var(--color-action) 0 calc(var(--pixel) * 4), transparent 0 calc(var(--pixel) * 6));
+  background-size: calc(var(--pixel) * 6) 100%;
+  opacity: 0; visibility: hidden; pointer-events: none;
+}
+.rb-progress.htmx-request, .rb-progress.is-on {
+  opacity: 1; visibility: visible;
+  transition: opacity 0s linear 150ms, visibility 0s linear 150ms;
+  animation: rb-march .6s steps(6) infinite;
+}
+.rb-progress--inline { position: relative; z-index: auto; }
+@keyframes rb-march { to { background-position: calc(var(--pixel) * 6) 0; } }
+
 /* ===================================================================== movimento reduzido */
 @media (prefers-reduced-motion: reduce) {
   .rb-btn, .rb-btn:active { transition: none; transform: none; }
   .rb-btn[aria-busy="true"]::after { animation: none; }
+  .rb-progress.htmx-request, .rb-progress.is-on { animation: none; }
 }

@@ -29,7 +29,7 @@
       <dt>Emulador</dt><dd>{{ g.core or 'Padrão do aparelho' }}</dd>
       <dt>Na lista do menu</dt><dd>{% if g.in_list %}Sim{% else %}{{ p.level_badge("warn", "fora da lista") }} o app adiciona ao salvar{% endif %}</dd>
       <dt>Saves e states</dt><dd>
-        {% if related %}<ul class="rb-checklist">{% for r in related %}<li class="rb-checklist__item rb-checklist__item--ok"><span><code>{{ r[7:] }}</code> · <a href="/saves/file?rel={{ r | urlencode }}" download>baixar</a></span></li>{% endfor %}</ul>
+        {% if related %}<ul class="rb-checklist">{% for r in related %}<li class="rb-checklist__item rb-checklist__item--ok"><span><code>{{ r[7:] }}</code> · <a hx-boost="false" href="/saves/file?rel={{ r | urlencode }}" download>baixar</a></span></li>{% endfor %}</ul>
         {% else %}<span class="rb-text-muted">nenhum</span>{% endif %}
       </dd>
     </dl>

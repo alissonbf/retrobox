@@ -38,7 +38,7 @@
   <div class="rb-game-grid">
     {% for f in files %}
     <div class="rb-game">
-      <a class="rb-game__cover" href="/media/file?rel={{ f.rel | urlencode }}" target="_blank"><img loading="lazy" src="/media/thumb?rel={{ f.rel | urlencode }}" alt="{{ f.name }}"></a>
+      <a hx-boost="false" class="rb-game__cover" href="/media/file?rel={{ f.rel | urlencode }}" target="_blank"><img loading="lazy" src="/media/thumb?rel={{ f.rel | urlencode }}" alt="{{ f.name }}"></a>
       <label class="rb-check rb-game__name"><input type="checkbox" name="rel" value="{{ f.rel }}"> {{ f.name }}</label>
       <span class="rb-game__meta rb-text-muted rb-text-small">{{ fmt_size(f.size) }}</span>
     </div>
@@ -55,14 +55,14 @@
         <td>{{ f.name }}<div class="rb-text-muted rb-text-small">{{ f.date }}</div></td>
         <td>
           {% if f.preview == 'audio' %}<audio controls preload="none" src="/media/file?rel={{ f.rel | urlencode }}"></audio>
-          {% elif f.preview == 'video' %}<a href="/media/file?rel={{ f.rel | urlencode }}" target="_blank">assistir</a>
-          {% elif f.preview == 'text' %}<a href="/media/file?rel={{ f.rel | urlencode }}" target="_blank">ler</a>
+          {% elif f.preview == 'video' %}<a hx-boost="false" href="/media/file?rel={{ f.rel | urlencode }}" target="_blank">assistir</a>
+          {% elif f.preview == 'text' %}<a hx-boost="false" href="/media/file?rel={{ f.rel | urlencode }}" target="_blank">ler</a>
           {% else %}<span class="rb-text-muted rb-text-small">{{ f.ext }}</span>{% endif %}
         </td>
         <td class="rb-num">{{ fmt_size(f.size) }}</td>
         <td>
           <div class="rb-row">
-            <a href="/media/file?rel={{ f.rel | urlencode }}" download>Baixar</a>
+            <a hx-boost="false" href="/media/file?rel={{ f.rel | urlencode }}" download>Baixar</a>
             {% if cat == 'Music' and f.ext == '.mp3' %}<button type="submit" form="bgm-{{ loop.index }}" class="rb-btn rb-btn--ghost rb-btn--sm">Usar no menu</button>{% endif %}
           </div>
           <details class="rb-details">

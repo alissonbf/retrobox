@@ -23,7 +23,8 @@
       </span>
       <figcaption class="rb-cover__caption">{% if has_cover %}320×240, PNG{% elif cover_error %}<span class="rb-field__error">{{ cover_error }}</span>{% else %}Nenhuma imagem enviada.{% endif %}</figcaption>
     </figure>
-    <form id="apply" action="/apply/{{ job_id }}" data-review="/review/{{ job_id }}" method="post" data-target="#result-final">
+    <form id="apply" action="/apply/{{ job_id }}" data-review="/review/{{ job_id }}" method="post"
+          hx-post="/apply/{{ job_id }}" hx-target="#result" hx-headers='{"X-Fragment": "1"}'>
       <div class="rb-field">
         <label class="rb-field__label" for="r-stem">Nome do arquivo</label>
         <input class="rb-input" id="r-stem" name="stem" value="{{ form.stem }}" required>

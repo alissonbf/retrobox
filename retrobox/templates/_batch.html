@@ -5,7 +5,8 @@
     {% if counts.warn %}{{ p.level_badge("warn", counts.warn ~ " com aviso") }}{% endif %}
     {% if counts.error %}{{ p.level_badge("error", counts.error ~ " com erro") }}{% endif %}
   </h2>
-  <form id="batch" class="rb-stack" action="/apply-batch/{{ batch_id }}" method="post" data-target="#result">
+  <form id="batch" class="rb-stack" action="/apply-batch/{{ batch_id }}" method="post"
+        hx-post="/apply-batch/{{ batch_id }}" hx-target="#result" hx-headers='{"X-Fragment": "1"}'>
     <div class="rb-table-wrap">
     <table class="rb-table">
       <thead><tr><th><span class="rb-text-muted">Gravar</span></th><th>Capa</th><th>Jogo</th><th>Resultado</th></tr></thead>

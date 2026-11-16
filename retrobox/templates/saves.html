@@ -31,7 +31,7 @@
         <td>{{ s.kind }}</td>
         <td class="rb-num">{{ fmt_size(s.size) }}</td>
         <td class="rb-nowrap rb-text-small">{{ s.date }}</td>
-        <td><a href="/saves/file?rel={{ s.rel | urlencode }}" download>Baixar</a></td>
+        <td><a hx-boost="false" href="/saves/file?rel={{ s.rel | urlencode }}" download>Baixar</a></td>
       </tr>
     {% endfor %}
     </tbody>
