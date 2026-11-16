@@ -19,12 +19,12 @@
     <div class="rb-field">
       <label class="rb-field__label" for="m-files">Arquivos</label>
       <input class="rb-input" id="m-files" type="file" name="files" multiple required accept="{{ (c.keep + c.convert) | join(',') }}" aria-describedby="m-hint">
-      <span class="rb-field__hint" id="m-hint">{{ c.hint }}</span>
+      <span class="rb-field__hint" id="m-hint">{{ c.hint }} Os nomes dos arquivos perdem os acentos: no aparelho, acento desalinha a lista.</span>
     </div>
     <fieldset class="rb-fieldset">
       <legend class="rb-field__label">Opções</legend>
       {% if cat == 'Movie' %}
-      <label class="rb-check"><input type="checkbox" name="convert" value="1" checked> Converter para MP4 H.264 640×480 (recomendado; pode levar alguns minutos)</label>
+      <label class="rb-check"><input type="checkbox" name="convert" value="1" checked> Converter quando o aparelho não tocar: H.265, formatos não testados ou maior que 640×480 (recomendado; pode levar alguns minutos)</label>
       {% else %}<input type="hidden" name="convert" value="1">{% endif %}
       <label class="rb-check"><input type="checkbox" name="overwrite" value="1"> Substituir se já existir</label>
     </fieldset>

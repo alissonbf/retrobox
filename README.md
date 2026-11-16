@@ -12,8 +12,11 @@ Webapp local para gerenciar os jogos do **R36S (clone HiChip, frontend icube)**.
 - **Adicionar**: uma ou várias ROMs de uma vez; analisa a compatibilidade, gera a capa 320x240
   e grava nas listas do cartão. No lote, cada capa é ligada à ROM de mesmo nome.
 - **Mídia**: música, música do menu (`BGM/`, só MP3), vídeos, fotos e ebooks. Envia vários arquivos
-  de uma vez convertendo para o que o aparelho toca melhor: vídeo em MP4 H.264 640x480, áudio em MP3,
-  fotos em JPEG até 1280x960 e ebooks `.txt` em UTF-8 (detecta GBK, Windows-1252, UTF-16).
+  de uma vez e **converte só o que o aparelho não abre** (testado no aparelho, ver `../../notas/diagnostico-hardware.md`):
+  vídeo H.264/MPEG-4 de até 640x480 em MP4/MKV/AVI vai como está, o resto (inclusive H.265) vira MP4 H.264 640x480;
+  música MP3/OGG/FLAC/WAV/M4A vai como está, o resto vira MP3; foto JPEG/PNG/BMP vai como está (JPEG com rotação
+  no EXIF é girado), o resto vira JPEG; ebooks `.txt` viram UTF-8 (detecta GBK, Windows-1252, UTF-16).
+  Os nomes dos arquivos perdem os acentos, que desalinham a lista no aparelho.
   Também renomeia, exclui (para a lixeira), toca/mostra a prévia e copia músicas para o menu.
   A conversão de vídeo e áudio usa o `ffmpeg` do sistema ou o do pacote `imageio-ffmpeg` (extra `media`).
 - **Manutenção**: verifica o cartão e corrige com um clique: ROMs vazias/corrompidas, jogos fora da lista,

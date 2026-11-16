@@ -27,13 +27,44 @@ def test_text_encodings():
     assert media.text_to_utf8(b"\xef\xbb\xbfabc") == (b"abc", "UTF-8 com BOM")
 
 
-def test_photo_resized(tmp_path):
+def test_photo_tested_formats_go_as_is(tmp_path):
+    """JPEG, PNG e BMP abrem no aparelho (ate 4000x3000): vao como estao."""
     src = tmp_path / "f.png"
     Image.new("RGBA", (4000, 1000), (1, 2, 3, 100)).save(src)
     p = media.prepare("Photo", "Minha Foto.png", src, tmp_path / "out")
+    assert p.name == "Minha Foto.png" and p.path == src and not p.error
+    j = tmp_path / "g.jpeg"
+    Image.new("RGB", (4000, 3000)).save(j, "JPEG")
+    p = media.prepare("Photo", "Grande.jpeg", j, tmp_path / "out")
+    assert p.name == "Grande.jpg" and p.path == j                      # mesma imagem, extensao padrao
+    bad = tmp_path / "falsa.jpg"
+    bad.write_bytes(b"nao e imagem")
+    assert media.prepare("Photo", "falsa.jpg", bad, tmp_path / "out").error
+
+
+def test_photo_other_formats_and_exif_rotation_are_converted(tmp_path):
+    src = tmp_path / "f.webp"
+    Image.new("RGBA", (4000, 1000), (1, 2, 3, 100)).save(src, "WEBP")
+    p = media.prepare("Photo", "Minha Foto.webp", src, tmp_path / "out")
     assert p.name == "Minha Foto.jpg" and not p.error
     im = Image.open(p.path)
     assert im.format == "JPEG" and im.size == (1280, 320)
+    # foto "deitada" com a rotacao so no EXIF: e girada (o aparelho pode nao respeitar o EXIF)
+    rot = tmp_path / "celular.jpg"
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    Image.new("RGB", (400, 300)).save(rot, "JPEG", exif=exif)
+    p = media.prepare("Photo", "Celular.jpg", rot, tmp_path / "out2")
+    assert p.path != rot and Image.open(p.path).size == (300, 400) and "EXIF" in p.notes[0]
+
+
+def test_media_names_lose_accents(tmp_path):
+    src = tmp_path / "a.mp3"
+    src.write_bytes(b"ID3x")
+    p = media.prepare("Music", "Canção de Ação.mp3", src, tmp_path / "o")
+    assert p.name == "Cancao de Acao.mp3" and "sem acentos" in p.notes[0]
+    assert media.media_stem("Pokémon: Edição 天") == "Pokemon Edicao 天"   # outros caracteres ficam
+    assert not media.prepare("Music", "Sem acento.mp3", src, tmp_path / "o").notes
 
 
 def test_rejects_wrong_format(tmp_path):
@@ -51,9 +82,12 @@ def test_video_and_audio_conversion(tmp_path):
         "sine=duration=1", "-c:v", "mpeg4", "-c:a", "pcm_s16le", "-shortest", str(tmp_path / "v.avi"))
     _ff("-f", "lavfi", "-i", "sine=duration=1", "-c:a", "libvorbis", str(tmp_path / "a.ogg"))
     v = media.prepare("Movie", "Filme.avi", tmp_path / "v.avi", tmp_path / "o1")
-    assert v.name == "Filme.mp4" and not v.error
+    assert v.name == "Filme.mp4" and not v.error and "maior que a tela (1280×720)" in v.notes[0]
     info = subprocess.run([media.ffmpeg_path(), "-hide_banner", "-i", str(v.path)], capture_output=True, text=True).stderr
     assert "h264" in info and "640x360" in info and "aac" in info
+    # Music: OGG toca no aparelho, vai como esta. BGM (menu): so MP3, converte.
+    o = media.prepare("Music", "Tema.ogg", tmp_path / "a.ogg", tmp_path / "o4")
+    assert o.name == "Tema.ogg" and o.path == tmp_path / "a.ogg"
     a = media.prepare("BGM", "Tema.ogg", tmp_path / "a.ogg", tmp_path / "o2")
     assert a.name == "Tema.mp3" and a.path.read_bytes()[:3] in (b"ID3", b"\xff\xfb", b"\xff\xf3")
     # Music mantem mp3 como esta
@@ -105,13 +139,13 @@ def test_media_routes(tmp_path, monkeypatch, card):
     r = client.post("/media/Photo/upload", files=[("files", ("Praia.png", buf.getvalue(), "image/png")),
                                                    ("files", ("doc.pdf", b"%PDF", "application/pdf"))],
                     data={"convert": "1"})
-    assert "Photo/Praia.jpg" in r.text and "doc.pdf" in r.text  # pdf vira aviso
+    assert "Photo/Praia.png" in r.text and "doc.pdf" in r.text  # PNG vai como esta; pdf vira aviso
     job = re.search(r'name="job" value="([^"]+)"', r.text).group(1)
     client.post("/media/Photo/upload", data={"job": job, "confirm": "1"})
-    assert Image.open(card / "Photo" / "Praia.jpg").size == (1280, 853)
+    assert Image.open(card / "Photo" / "Praia.png").size == (3000, 2000)
 
-    assert client.get("/media/thumb", params={"rel": "Photo/Praia.jpg"}).headers["content-type"] == "image/jpeg"
-    assert client.get("/media/file", params={"rel": "Photo/Praia.jpg"}).status_code == 200
+    assert client.get("/media/thumb", params={"rel": "Photo/Praia.png"}).headers["content-type"] == "image/jpeg"
+    assert client.get("/media/file", params={"rel": "Photo/Praia.png"}).status_code == 200
     assert client.get("/media/file", params={"rel": "cubegm/setting.xml"}).status_code == 404
     assert client.get("/media/file", params={"rel": "Photo/../SFC/Old.zip"}).status_code == 404
 
@@ -124,3 +158,42 @@ def test_media_routes(tmp_path, monkeypatch, card):
     assert (card / "Ebook" / "Meu Livro.txt").exists()
     client.post("/media/delete", data={"rel": ["Ebook/Meu Livro.txt"], "confirm": "1"})
     assert not (card / "Ebook" / "Meu Livro.txt").exists()
+
+
+@needs_ffmpeg
+def test_video_goes_as_is_only_when_the_device_plays_it(tmp_path):
+    base = ["-f", "lavfi", "-i", "testsrc=size=640x480:rate=30:duration=1", "-f", "lavfi", "-i", "sine=duration=1",
+            "-shortest", "-pix_fmt", "yuv420p"]
+    _ff(*base, "-c:v", "libx264", "-c:a", "aac", str(tmp_path / "ok.mp4"))
+    _ff(*base, "-c:v", "libx264", "-c:a", "libmp3lame", str(tmp_path / "ok.mkv"))
+    _ff(*base, "-c:v", "libx265", "-c:a", "aac", str(tmp_path / "hevc.mp4"))
+    p = media.prepare("Movie", "Ok.mp4", tmp_path / "ok.mp4", tmp_path / "o1")
+    assert p.path == tmp_path / "ok.mp4" and "sem converter" in p.notes[0]
+    p = media.prepare("Movie", "Ok.mkv", tmp_path / "ok.mkv", tmp_path / "o2")
+    assert p.name == "Ok.mkv" and p.path == tmp_path / "ok.mkv"
+    p = media.prepare("Movie", "Novo.mp4", tmp_path / "hevc.mp4", tmp_path / "o3")
+    assert p.path != tmp_path / "hevc.mp4" and "H.265" in p.notes[0]
+    info = subprocess.run([media.ffmpeg_path(), "-hide_banner", "-i", str(p.path)], capture_output=True, text=True).stderr
+    assert "h264" in info
+    # sem converter, a pedido: vai como esta, com o aviso
+    p = media.prepare("Movie", "Novo.mp4", tmp_path / "hevc.mp4", tmp_path / "o4", convert=False)
+    assert p.path == tmp_path / "hevc.mp4" and "pode não tocar" in p.notes[0]
+
+
+def test_video_problems_rules():
+    VI = media.VideoInfo
+    assert media.video_problems(".mp4", VI("h264", 640, 480, "aac")) == []
+    assert media.video_problems(".avi", VI("mpeg4", 320, 240, "mp3")) == []
+    assert media.video_problems(".mp4", VI("h264", 640, 480, None)) == []          # sem audio
+    assert any("H.265" in x for x in media.video_problems(".mp4", VI("hevc", 640, 480, "aac")))
+    assert any("maior" in x for x in media.video_problems(".mp4", VI("h264", 1080, 1920, "aac")))
+    assert any("ac3" in x for x in media.video_problems(".mkv", VI("h264", 640, 480, "ac3")))
+    assert any(".mov" in x for x in media.video_problems(".mov", VI("h264", 640, 480, "aac")))
+    assert media.video_problems(".mp4", None) == ["não consegui ler o vídeo"]
+
+
+def test_rename_loses_accents(tmp_path, card):
+    (card / "Music").mkdir()
+    (card / "Music" / "Velha.mp3").write_bytes(b"ID3x")
+    p = media.plan_rename(Card(card), "Music/Velha.mp3", "Canção")
+    assert p.changes[0].dst == "Music/Cancao.mp3" and "sem acentos" in p.changes[0].desc

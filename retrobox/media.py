@@ -1,9 +1,14 @@
 """Midia do cartao: Music, BGM (musica do menu), Movie, Photo e Ebook.
 
-O tocador do aparelho (hcprojector) usa FFmpeg 4.4 com decodificacao H.264/H.265 por hardware.
-O menu (rkgame) toca a pasta BGM/ com um decodificador so de MP3.
-O leitor de ebook le .txt e converte GBK para UTF-8; arquivos UTF-8 sao enviados como estao.
-Tela: 640x480.
+Testado no aparelho (notas/diagnostico-hardware.md, arquivos RB-TESTE):
+- video: MP4 H.264+AAC, MKV H.264+MP3 e AVI MPEG-4+MP3 tocam (640x480); H.265 toca SO O SOM;
+- musica: MP3, OGG Vorbis, FLAC, WAV e M4A tocam;
+- foto: JPEG (ate 4000x3000), PNG e BMP abrem;
+- ebook: o leitor detecta UTF-8 (com ou sem BOM), Windows-1252 e GBK;
+- nomes de arquivo com acento aparecem, mas desalinham o texto da lista.
+O menu (rkgame) toca a pasta BGM/ so em MP3 (nao testado com outros formatos). Tela: 640x480.
+
+Regra do envio: converter so o que o aparelho nao abre (ou o que nao foi testado).
 """
 
 from __future__ import annotations
@@ -11,6 +16,8 @@ from __future__ import annotations
 import io
 import shutil
 import subprocess
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path, PurePath
@@ -33,22 +40,35 @@ class Category:
 
 
 CATEGORIES: dict[str, Category] = {c.folder: c for c in [
-    Category("Music", "Música", (".mp3", ".flac", ".wav", ".aac", ".m4a"),
-             (".ogg", ".opus", ".wma", ".ape", ".mp4", ".webm"),
-             "MP3, FLAC, WAV, AAC e M4A vão como estão; outros formatos viram MP3."),
+    Category("Music", "Música", (".mp3", ".ogg", ".flac", ".wav", ".aac", ".m4a"),
+             (".opus", ".wma", ".ape", ".mp4", ".webm"),
+             "MP3, OGG, FLAC, WAV e M4A vão como estão (testados no aparelho); outros formatos viram MP3."),
     Category("BGM", "Música do menu", (".mp3",), (".flac", ".wav", ".aac", ".m4a", ".ogg", ".opus", ".wma", ".ape"),
              "O menu só toca MP3; outros formatos são convertidos."),
-    Category("Movie", "Vídeos", (".mp4",), (".mkv", ".avi", ".mov", ".flv", ".webm", ".ts", ".m2ts", ".mpg",
-                                              ".mpeg", ".wmv", ".3gp", ".rmvb", ".m4v"),
-             "Convertidos para MP4 H.264 em 640×480, o formato mais leve para o aparelho."),
-    Category("Photo", "Fotos", (), (".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tif", ".tiff", ".heic"),
-             "Redimensionadas para no máximo 1280×960 e salvas em JPEG."),
+    Category("Movie", "Vídeos", (".mp4", ".mkv", ".avi"), (".mov", ".flv", ".webm", ".ts", ".m2ts", ".mpg",
+                                                            ".mpeg", ".wmv", ".3gp", ".rmvb", ".m4v"),
+             "Vídeos H.264 ou MPEG-4 de até 640×480 (MP4, MKV, AVI) vão como estão. O resto é convertido para "
+             "MP4 H.264 640×480, inclusive H.265 (no aparelho, toca só o som)."),
+    Category("Photo", "Fotos", (".jpg", ".jpeg", ".png", ".bmp"), (".gif", ".webp", ".tif", ".tiff", ".heic"),
+             "JPEG, PNG e BMP vão como estão (até fotos grandes abrem no aparelho). Outros formatos viram JPEG."),
     Category("Ebook", "Ebooks", (), (".txt",),
              "Só .txt. O texto é convertido para UTF-8 (acentos corretos)."),
 ]}
 
-PREVIEW = {".mp3": "audio", ".wav": "audio", ".flac": "audio", ".aac": "audio", ".m4a": "audio",
-           ".mp4": "video", ".jpg": "image", ".jpeg": "image", ".png": "image", ".txt": "text"}
+PREVIEW = {".mp3": "audio", ".wav": "audio", ".flac": "audio", ".aac": "audio", ".m4a": "audio", ".ogg": "audio",
+           ".mp4": "video", ".mkv": "video", ".avi": "video",
+           ".jpg": "image", ".jpeg": "image", ".png": "image", ".bmp": "image", ".txt": "text"}
+
+# Video que o aparelho toca como esta (testado): codec de video, de audio e tamanho maximo
+VIDEO_OK = {"h264", "mpeg4"}
+AUDIO_OK = {"aac", "mp3"}
+
+
+def media_stem(stem: str) -> str:
+    """Nome de arquivo de midia: seguro para o cartao e SEM ACENTOS (no aparelho, acento desalinha a lista).
+    "Canção de Ação" -> "Cancao de Acao". Outros caracteres (ex.: chines) ficam."""
+    s = unicodedata.normalize("NFKD", sanitize_stem(stem))
+    return unicodedata.normalize("NFC", "".join(ch for ch in s if not unicodedata.combining(ch))).strip()
 
 
 @dataclass
@@ -109,6 +129,63 @@ def _run_ffmpeg(args: list[str], timeout: int = 3600) -> None:
                        capture_output=True, text=True, timeout=timeout)
     if r.returncode != 0:
         raise RuntimeError((r.stderr or "falha no ffmpeg").strip().splitlines()[-1][:300])
+
+
+@dataclass
+class VideoInfo:
+    vcodec: str
+    width: int
+    height: int
+    acodec: str | None
+
+
+def video_info(src: Path) -> VideoInfo | None:
+    """Codec e tamanho do primeiro video (lidos da saida do `ffmpeg -i`, sem precisar de ffprobe)."""
+    exe = ffmpeg_path()
+    if not exe:
+        return None
+    r = subprocess.run([exe, "-hide_banner", "-i", str(src)], capture_output=True, text=True, timeout=120)
+    video = audio = None
+    for ln in r.stderr.splitlines():
+        if "Stream #" not in ln:
+            continue
+        if video is None and " Video: " in ln and "attached pic" not in ln:
+            m = re.search(r"Video: (\w+).*?, (\d{2,5})x(\d{2,5})", ln)
+            if m:
+                video = (m.group(1), int(m.group(2)), int(m.group(3)))
+        elif audio is None and " Audio: " in ln:
+            m = re.search(r"Audio: (\w+)", ln)
+            audio = m.group(1) if m else None
+    if not video:
+        return None
+    return VideoInfo(video[0], video[1], video[2], audio)
+
+
+def video_problems(ext: str, info: VideoInfo | None) -> list[str]:
+    """Por que o video precisa ser convertido (lista vazia = vai como esta)."""
+    if info is None:
+        return ["não consegui ler o vídeo"]
+    out = []
+    if ext not in CATEGORIES["Movie"].keep:
+        out.append(f"formato {ext} não testado no aparelho")
+    if info.vcodec == "hevc":
+        out.append("vídeo em H.265: no aparelho toca só o som")
+    elif info.vcodec not in VIDEO_OK:
+        out.append(f"vídeo em {info.vcodec}, não testado no aparelho")
+    if info.width > SCREEN[0] or info.height > SCREEN[1]:
+        out.append(f"maior que a tela ({info.width}×{info.height})")
+    if info.acodec and info.acodec not in AUDIO_OK:
+        out.append(f"áudio em {info.acodec}, não testado no aparelho")
+    return out
+
+
+def photo_needs_rotation(path: Path) -> bool:
+    """Foto de celular "deitada" com a rotacao so no EXIF: o aparelho pode nao girar (nao testado)."""
+    try:
+        with Image.open(path) as im:
+            return im.getexif().get(0x0112, 1) not in (0, 1)
+    except Exception:
+        return False
 
 
 def to_mp3(src: Path, dst: Path) -> None:
@@ -179,10 +256,14 @@ def _looks_cjk(text: str) -> bool:
 
 
 def prepare(cat: str, original: str, src: Path, workdir: Path, convert: bool = True) -> Prepared:
-    """Valida e converte um arquivo enviado. O resultado fica em `workdir`."""
+    """Valida e, se preciso, converte um arquivo enviado. O resultado fica em `workdir`.
+    convert=False (so videos): envia como esta mesmo que o aparelho talvez nao toque."""
     c = CATEGORIES[cat]
     p = Prepared(original=original)
-    stem = sanitize_stem(PurePath(original).stem) or "arquivo"
+    raw_stem = PurePath(original).stem
+    stem = media_stem(raw_stem) or "arquivo"
+    if stem != sanitize_stem(raw_stem):
+        p.notes.append(f"Nome sem acentos: “{stem}” (no aparelho, acento desalinha a lista).")
     ext = PurePath(original).suffix.lower()
     if ext not in c.keep + c.convert:
         p.error = f"Formato {ext or '(sem extensão)'} não é aceito em {c.label}."
@@ -193,10 +274,7 @@ def prepare(cat: str, original: str, src: Path, workdir: Path, convert: bool = T
     workdir.mkdir(parents=True, exist_ok=True)
     try:
         if cat == "Photo":
-            p.name = stem + ".jpg"
-            p.path = workdir / p.name
-            p.path.write_bytes(photo_to_jpeg(src.read_bytes()))
-            p.notes.append("Redimensionada e salva em JPEG.")
+            _prepare_photo(p, ext, stem, src, workdir)
         elif cat == "Ebook":
             data, enc = text_to_utf8(src.read_bytes())
             p.name = stem + ".txt"
@@ -204,19 +282,12 @@ def prepare(cat: str, original: str, src: Path, workdir: Path, convert: bool = T
             p.path.write_bytes(data)
             if enc not in ("UTF-8",):
                 p.notes.append(f"Convertido de {enc} para UTF-8.")
-        elif ext in c.keep and not (cat == "Movie" and convert):
+        elif cat == "Movie":
+            _prepare_video(p, ext, stem, src, workdir, convert)
+        elif ext in c.keep:
             p.name, p.path = stem + ext, src
         elif not ffmpeg_path():
-            if ext in c.keep:
-                p.name, p.path = stem + ext, src
-                p.notes.append("ffmpeg não instalado: enviado sem converter.")
-            else:
-                p.error = "Precisa converter, mas o ffmpeg não está instalado (sudo apt install ffmpeg)."
-        elif cat == "Movie":
-            p.name = stem + ".mp4"
-            p.path = workdir / p.name
-            to_mp4(src, p.path)
-            p.notes.append("Convertido para MP4 H.264 640×480.")
+            p.error = "Precisa converter, mas o ffmpeg não está instalado (sudo apt install ffmpeg)."
         else:
             p.name = stem + ".mp3"
             p.path = workdir / p.name
@@ -226,6 +297,45 @@ def prepare(cat: str, original: str, src: Path, workdir: Path, convert: bool = T
         p.error = f"Não consegui converter: {e}"
         p.path = None
     return p
+
+
+def _prepare_photo(p: Prepared, ext: str, stem: str, src: Path, workdir: Path) -> None:
+    if ext in CATEGORIES["Photo"].keep and not photo_needs_rotation(src):
+        with Image.open(src) as im:  # confere que e mesmo uma imagem
+            im.verify()
+        p.name = stem + (".jpg" if ext == ".jpeg" else ext)
+        p.path = src
+        p.notes.append("Enviada como está.")
+        return
+    p.name = stem + ".jpg"
+    p.path = workdir / p.name
+    p.path.write_bytes(photo_to_jpeg(src.read_bytes()))
+    p.notes.append("Girada conforme o EXIF e salva em JPEG." if ext in CATEGORIES["Photo"].keep
+                   else f"Convertida de {ext} para JPEG (até 1280×960).")
+
+
+def _prepare_video(p: Prepared, ext: str, stem: str, src: Path, workdir: Path, convert: bool) -> None:
+    keep = ext in CATEGORIES["Movie"].keep
+    if not ffmpeg_path():
+        if keep:
+            p.name, p.path = stem + ext, src
+            p.notes.append("ffmpeg não instalado: enviado sem verificar o vídeo.")
+        else:
+            p.error = "Precisa converter, mas o ffmpeg não está instalado (sudo apt install ffmpeg)."
+        return
+    info = video_info(src)
+    problems = video_problems(ext, info)
+    if keep and (not problems or not convert):
+        p.name, p.path = stem + ext, src
+        if not problems:
+            p.notes.append(f"Já toca no aparelho ({info.vcodec} {info.width}×{info.height}): enviado sem converter.")
+        else:
+            p.notes.append("Enviado sem converter, a pedido; pode não tocar: " + "; ".join(problems) + ".")
+        return
+    p.name = stem + ".mp4"
+    p.path = workdir / p.name
+    to_mp4(src, p.path)
+    p.notes.append("Convertido para MP4 H.264 640×480: " + "; ".join(problems) + ".")
 
 
 # --------------------------------------------------------------------------- cartao
@@ -283,7 +393,7 @@ def plan_rename(card: Card, rel: str, new_stem: str) -> Plan:
     if not is_media_path(rel) or not (card.root / rel).is_file():
         plan.errors.append("Arquivo não encontrado.")
         return plan
-    stem = sanitize_stem(new_stem)
+    stem = media_stem(new_stem)
     if not stem:
         plan.errors.append("Nome vazio.")
         return plan
@@ -294,7 +404,8 @@ def plan_rename(card: Card, rel: str, new_stem: str) -> Plan:
     elif (card.root / dst).exists():
         plan.errors.append(f"Já existe {dst}.")
     else:
-        plan.changes.append(Change(rel, "renomear", f"→ {PurePath(dst).name}", dst=dst))
+        note = " (sem acentos: no aparelho, acento desalinha a lista)" if stem != sanitize_stem(new_stem) else ""
+        plan.changes.append(Change(rel, "renomear", f"→ {PurePath(dst).name}{note}", dst=dst))
     return plan
 
 
