@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Jogos · RetroBox{% endblock %}
+{% block content %}
+<section class="card">
+  <nav class="systems">
+    <a href="?{{ qs(system='', page=1) }}" class="tag {{ 'on' if not system }}">Todos {{ total_all }}</a>
+    {% for k, v in summary.items() %}
+      <a href="?{{ qs(system=k, page=1) }}" class="tag {{ 'on' if system == k }}" title="{{ systems[k].name }}">{{ k }} {{ v }}</a>
+    {% endfor %}
+  </nav>
+  <form class="row filters" method="get">
+    <input type="hidden" name="system" value="{{ system }}">
+    <input type="search" name="q" value="{{ q }}" placeholder="Buscar pelo nome…" aria-label="Buscar">
+    <select name="f" aria-label="Filtro">
+      <option value="" {{ 'selected' if not f }}>Todos</option>
+      <option value="fav" {{ 'selected' if f == 'fav' }}>Favoritos</option>
+      <option value="nocover" {{ 'selected' if f == 'nocover' }}>Sem capa</option>
+      <option value="unlisted" {{ 'selected' if f == 'unlisted' }}>Fora da lista do menu</option>
+    </select>
+    <button type="submit">Filtrar</button>
+  </form>
+  <p class="muted">{{ count }} jogo{{ 's' if count != 1 }}{% if pages > 1 %} · página {{ page }} de {{ pages }}{% endif %}</p>
+</section>
+
+{% if games %}
+<div class="grid">
+  {% for g in games %}
+  <a class="game" href="/game/{{ g.system }}/{{ g.filename | urlencode }}">
+    {% if g.covers %}
+      <img loading="lazy" src="/cover/{{ g.system }}/{{ g.covers[0] | urlencode }}" width="320" height="240" alt="">
+    {% else %}
+      <div class="nocover">sem capa</div>
+    {% endif %}
+    <span class="name">{% if g.favorite %}<span class="star" title="Favorito">★</span> {% endif %}{{ g.display }}</span>
+    <span class="meta">{{ g.system }}{% if not g.in_list %} · <span class="warn-text">fora da lista</span>{% endif %}</span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card"><p class="muted">Nenhum jogo encontrado.</p></section>
+{% endif %}
+
+{% if pages > 1 %}
+<nav class="pager">
+  {% if page > 1 %}<a href="?{{ qs(page=page-1) }}">← Anterior</a>{% endif %}
+  <span>{{ page }} / {{ pages }}</span>
+  {% if page < pages %}<a href="?{{ qs(page=page+1) }}">Próxima →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

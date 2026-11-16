@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Cartão · RetroBox{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Cartão SD</h2>
+  <form method="post" action="/settings" class="row">
+    <input name="card" value="{{ card.root if card else '' }}" placeholder="/media/usuario/R36S" required>
+    <button type="submit">Salvar</button>
+  </form>
+  {% if problems %}
+    <ul class="checks">{% for p in problems %}<li class="error">{{ p }}</li>{% endfor %}</ul>
+  {% else %}
+    <p class="muted">Jogos no cartão:
+      {% for k, v in summary.items() %}<a class="tag" href="/games?system={{ k }}">{{ k }} {{ v }}</a>{% endfor %}
+    </p>
+  {% endif %}
+</section>
+{% endblock %}

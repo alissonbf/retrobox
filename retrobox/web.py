@@ -1,20 +1,24 @@
-"""Webapp local: upload de ROM + imagem, analise, previa e gravacao no cartao."""
+"""Webapp local para gerenciar o conteudo do cartao do R36S."""
 
 from __future__ import annotations
 
 import json
+import math
 import os
+import re
 import shutil
 import uuid
+from datetime import datetime
 from pathlib import Path, PurePath
+from urllib.parse import quote, urlencode
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .analyze import Analysis, analyze
-from .card import Card, sanitize_stem
+from .analyze import Analysis, Check, analyze
+from .card import Card, Game, Plan, sanitize_stem, trash_entries
 from .cover import make_cover
 from .systems import SYSTEMS
 
@@ -22,11 +26,31 @@ HERE = Path(__file__).parent
 DATA = Path(os.environ.get("RETROBOX_DATA", Path.cwd() / "data")).resolve()
 JOBS = DATA / "jobs"
 BACKUPS = DATA / "backups"
+TRASH = DATA / "trash"
 CONFIG = DATA / "config.json"
+PAGE_SIZE = 60
 
 app = FastAPI(title="RetroBox")
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
+
+
+def fmt_size(n: int) -> str:
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
+        n /= 1024
+    return str(n)
+
+
+def fmt_date(stamp: str) -> str:
+    try:
+        return datetime.strptime(stamp[:15], "%Y%m%d-%H%M%S").strftime("%d/%m/%Y %H:%M")
+    except ValueError:
+        return stamp
+
+
+templates.env.globals.update(fmt_size=fmt_size, fmt_date=fmt_date, asset_v=int(datetime.now().timestamp()))
 
 
 # ------------------------------------------------------------------ configuracao
@@ -42,11 +66,256 @@ def save_config(cfg: dict) -> None:
     CONFIG.write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
 
 
+_cards: dict[str, Card] = {}
+
+
 def current_card() -> Card | None:
     path = load_config().get("card")
-    return Card(path) if path else None
+    if not path:
+        return None
+    if path not in _cards:  # reaproveita o cache da biblioteca entre requisicoes
+        _cards.clear()
+        _cards[path] = Card(path)
+    return _cards[path]
 
 
+def ready_card() -> Card:
+    card = current_card()
+    if not card or card.problems():
+        raise HTTPException(409, "Configure uma pasta de cartao valida na aba Cartao.")
+    return card
+
+
+def page(request: Request, name: str, ctx: dict, status_code: int = 200) -> HTMLResponse:
+    return templates.TemplateResponse(request, name, ctx, status_code=status_code)
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request: Request, exc: HTTPException):
+    if exc.status_code == 409 and request.method == "GET":
+        return RedirectResponse("/settings", status_code=303)
+    name = "_error.html" if request.headers.get("x-fragment") else "error.html"
+    return page(request, name, {"msg": exc.detail}, status_code=exc.status_code)
+
+
+# ------------------------------------------------------------------ cartao
+@app.get("/")
+def root():
+    card = current_card()
+    return RedirectResponse("/games" if card and not card.problems() else "/settings", status_code=303)
+
+
+@app.get("/settings", response_class=HTMLResponse)
+def settings_page(request: Request):
+    card = current_card()
+    problems = card.problems() if card else ["Informe a pasta do cartao SD."]
+    return page(request, "settings.html", {
+        "tab": "settings", "card": card, "problems": problems,
+        "summary": card.summary() if card and not problems else {},
+    })
+
+
+@app.post("/settings")
+def settings(card: str = Form(...)):
+    cfg = load_config()
+    cfg["card"] = card.strip()
+    save_config(cfg)
+    return RedirectResponse("/settings", status_code=303)
+
+
+# ------------------------------------------------------------------ biblioteca
+@app.get("/games", response_class=HTMLResponse)
+def games(request: Request, system: str = "", q: str = "", f: str = "", page: int = 1):
+    card = ready_card()
+    summary = card.summary()
+    if system and system not in SYSTEMS:
+        system = ""
+    pool: list[Game] = card.library(system) if system else [g for s in summary for g in card.library(s)]
+    if not system:
+        pool = sorted(pool, key=lambda g: g.display.lower())
+    if q:
+        needle = q.lower()
+        pool = [g for g in pool if needle in g.display.lower() or needle in g.filename.lower() or needle in g.cn.lower()]
+    if f == "fav":
+        pool = [g for g in pool if g.favorite]
+    elif f == "nocover":
+        pool = [g for g in pool if not g.covers]
+    elif f == "unlisted":
+        pool = [g for g in pool if not g.in_list]
+    pages = max(1, math.ceil(len(pool) / PAGE_SIZE))
+    pg = min(max(page, 1), pages)
+
+    def qs(**over) -> str:
+        params = {"system": system, "q": q, "f": f, "page": pg}
+        params.update(over)
+        return urlencode({k: v for k, v in params.items() if v not in ("", None)})
+
+    return templates.TemplateResponse(request, "games.html", {
+        "tab": "games", "summary": summary, "total_all": sum(summary.values()), "systems": SYSTEMS,
+        "system": system, "q": q, "f": f, "page": pg, "pages": pages, "count": len(pool),
+        "games": pool[(pg - 1) * PAGE_SIZE: pg * PAGE_SIZE], "qs": qs,
+    })
+
+
+@app.get("/cover/{system}/{name}")
+def cover_file(system: str, name: str):
+    card = ready_card()
+    if system not in SYSTEMS or "/" in name or not name.lower().endswith(".png"):
+        raise HTTPException(404)
+    p = card.root / system / "images" / name
+    if not p.is_file():
+        raise HTTPException(404)
+    return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+def _game(system: str, filename: str) -> tuple[Card, Game]:
+    card = ready_card()
+    g = card.game(system, filename)
+    if not g:
+        raise HTTPException(404, "Jogo nao encontrado no cartao.")
+    return card, g
+
+
+def _game_url(g: Game) -> str:
+    return f"/game/{g.system}/{quote(g.filename)}"
+
+
+@app.get("/game/{system}/{filename}", response_class=HTMLResponse)
+def game_page(request: Request, system: str, filename: str):
+    card, g = _game(system, filename)
+    return page(request, "game.html", {
+        "tab": "games", "g": g, "system": SYSTEMS[system], "size": fmt_size(g.size),
+        "related": card.related_files(system, g.stem), "cores": card.cores_for(card.rom_ext_of(g)),
+    })
+
+
+def _confirm(request: Request, plan: Plan, title: str, action: str, back: str, hidden: dict,
+             button: str = "Confirmar", danger: bool = False, preview: dict | None = None, tab="games"):
+    return page(request, "confirm.html", {
+        "tab": tab, "plan": plan, "title": title, "action": action, "back": back, "hidden": hidden,
+        "button": button, "danger": danger, "preview": preview,
+    })
+
+
+def _done(request: Request, plan: Plan, title: str, links: list[tuple[str, str]], tab="games"):
+    return page(request, "done.html", {"tab": tab, "plan": plan, "title": title, "links": links})
+
+
+@app.post("/game/{system}/{filename}/edit", response_class=HTMLResponse)
+def game_edit(request: Request, system: str, filename: str, display: str = Form(""), stem: str = Form(""),
+              core: str | None = Form(None), confirm: str | None = Form(None)):
+    card, g = _game(system, filename)
+    plan = card.plan_edit(g, stem or g.stem, display, core)
+    if not confirm:
+        hidden = {"display": display, "stem": stem}
+        if core is not None:
+            hidden["core"] = core
+        return _confirm(request, plan, f"Editar {g.display}", f"{_game_url(g)}/edit", _game_url(g), hidden, "Salvar")
+    card.apply(plan, BACKUPS, TRASH)
+    new = card.game(system, sanitize_stem(stem or g.stem) + PurePath(g.filename).suffix) or g
+    return _done(request, plan, "Jogo atualizado", [("Ver jogo", _game_url(new)), ("Voltar à lista", f"/games?system={system}")])
+
+
+@app.post("/game/{system}/{filename}/favorite")
+def game_favorite(system: str, filename: str, on: str = Form("1")):
+    card, g = _game(system, filename)
+    plan = card.plan_favorite(g, on == "1")
+    if plan.changes:
+        card.apply(plan, BACKUPS, TRASH)
+    return RedirectResponse(_game_url(g), status_code=303)
+
+
+@app.post("/game/{system}/{filename}/cover", response_class=HTMLResponse)
+async def game_cover(request: Request, system: str, filename: str, image: UploadFile | None = File(None),
+                     cover_mode: str = Form("crop"), job: str = Form(""), confirm: str | None = Form(None)):
+    card, g = _game(system, filename)
+    if confirm:
+        png = (_job_dir(job) / "cover.png").read_bytes()
+        plan = card.plan_cover(g, png)
+        card.apply(plan, BACKUPS, TRASH)
+        shutil.rmtree(_job_dir(job), ignore_errors=True)
+        return _done(request, plan, "Capa atualizada", [("Ver jogo", _game_url(g)), ("Voltar à lista", f"/games?system={system}")])
+    if image is None or not image.filename:
+        raise HTTPException(400, "Escolha uma imagem.")
+    try:
+        png = make_cover(await image.read(), cover_mode)
+    except Exception as e:
+        raise HTTPException(400, f"Nao consegui ler a imagem: {e}")
+    job_id = str(uuid.uuid4())
+    (JOBS / job_id).mkdir(parents=True)
+    (JOBS / job_id / "cover.png").write_bytes(png)
+    (JOBS / job_id / "job.json").write_text("{}")
+    plan = card.plan_cover(g, png)
+    preview = {"new": f"/jobs/{job_id}/cover.png",
+               "old": f"/cover/{system}/{quote(g.covers[0])}" if g.covers else None}
+    return _confirm(request, plan, f"Nova capa para {g.display}", f"{_game_url(g)}/cover", _game_url(g),
+                    {"job": job_id}, "Usar esta capa", preview=preview)
+
+
+@app.post("/game/{system}/{filename}/cover/remove", response_class=HTMLResponse)
+def game_cover_remove(request: Request, system: str, filename: str, confirm: str | None = Form(None)):
+    card, g = _game(system, filename)
+    plan = card.plan_cover(g, None)
+    if not confirm:
+        return _confirm(request, plan, f"Remover capa de {g.display}", f"{_game_url(g)}/cover/remove",
+                        _game_url(g), {}, "Remover capa", danger=True)
+    card.apply(plan, BACKUPS, TRASH)
+    return _done(request, plan, "Capa removida", [("Ver jogo", _game_url(g))])
+
+
+@app.post("/game/{system}/{filename}/delete", response_class=HTMLResponse)
+def game_delete(request: Request, system: str, filename: str, with_saves: str | None = Form(None),
+                confirm: str | None = Form(None)):
+    card, g = _game(system, filename)
+    plan = card.plan_delete(g, bool(with_saves))
+    if not confirm:
+        return _confirm(request, plan, f"Excluir {g.display}", f"{_game_url(g)}/delete", _game_url(g),
+                        {"with_saves": "1"} if with_saves else {}, "Excluir", danger=True)
+    card.apply(plan, BACKUPS, TRASH)
+    return _done(request, plan, f"{g.display} excluído", [("Voltar à lista", f"/games?system={system}"), ("Abrir lixeira", "/trash")])
+
+
+# ------------------------------------------------------------------ lixeira
+def _trash_dir(entry: str) -> Path:
+    if not re.fullmatch(r"[0-9-]+", entry) or not (TRASH / entry / "manifest.json").is_file():
+        raise HTTPException(404, "Item da lixeira nao encontrado.")
+    return TRASH / entry
+
+
+@app.get("/trash", response_class=HTMLResponse)
+def trash_page(request: Request):
+    return page(request, "trash.html", {"tab": "trash", "entries": trash_entries(TRASH), "trash_root": TRASH})
+
+
+@app.post("/trash/{entry}/restore", response_class=HTMLResponse)
+def trash_restore(request: Request, entry: str, confirm: str | None = Form(None)):
+    card = ready_card()
+    d = _trash_dir(entry)
+    plan = card.plan_restore(d)
+    if not confirm:
+        return _confirm(request, plan, "Restaurar da lixeira", f"/trash/{entry}/restore", "/trash", {}, "Restaurar", tab="trash")
+    card.apply(plan, BACKUPS, TRASH)
+    shutil.rmtree(d)
+    return _done(request, plan, "Restaurado", [("Ver jogos", "/games"), ("Lixeira", "/trash")], tab="trash")
+
+
+@app.post("/trash/{entry}/purge", response_class=HTMLResponse)
+def trash_purge(request: Request, entry: str, confirm: str | None = Form(None)):
+    d = _trash_dir(entry)
+    meta = json.loads((d / "manifest.json").read_text("utf-8"))
+    if not confirm:
+        plan = Plan(warnings=["Isto apaga os arquivos do computador e não pode ser desfeito."])
+        plan.changes = []
+        return page(request, "confirm.html", {
+            "tab": "trash", "plan": plan, "title": f"Apagar de vez: {meta.get('label')}",
+            "action": f"/trash/{entry}/purge", "back": "/trash", "hidden": {},
+            "button": "Apagar de vez", "danger": True, "preview": None, "files": meta.get("files", []),
+        })
+    shutil.rmtree(d)
+    return RedirectResponse("/trash", status_code=303)
+
+
+# ------------------------------------------------------------------ adicionar
 def _job_dir(job_id: str) -> Path:
     try:
         uuid.UUID(job_id)
@@ -58,61 +327,128 @@ def _job_dir(job_id: str) -> Path:
     return d
 
 
-# ------------------------------------------------------------------ paginas
-@app.get("/", response_class=HTMLResponse)
-def index(request: Request):
-    card = current_card()
-    problems = card.problems() if card else ["Informe a pasta do cartao SD."]
-    return templates.TemplateResponse(request, "index.html", {
-        "card": card,
-        "problems": problems,
-        "summary": card.summary() if card and not problems else {},
-        "systems": SYSTEMS,
-    })
+@app.get("/add", response_class=HTMLResponse)
+def add_page(request: Request):
+    ready_card()
+    return page(request, "add.html", {"tab": "add"})
 
 
-@app.post("/settings")
-def settings(card: str = Form(...)):
-    cfg = load_config()
-    cfg["card"] = card.strip()
-    save_config(cfg)
-    return RedirectResponse("/", status_code=303)
+def _cleanup_jobs(max_age_h: int = 24) -> None:
+    """Apaga envios analisados e nunca gravados."""
+    if not JOBS.is_dir():
+        return
+    limit = datetime.now().timestamp() - max_age_h * 3600
+    for p in JOBS.iterdir():
+        try:
+            if p.stat().st_mtime < limit:
+                shutil.rmtree(p) if p.is_dir() else p.unlink()
+        except OSError:
+            pass
 
 
-@app.post("/analyze", response_class=HTMLResponse)
-async def analyze_upload(
-    request: Request,
-    rom: UploadFile = File(...),
-    image: UploadFile | None = File(None),
-    cover_mode: str = Form("crop"),
-):
-    card = current_card()
-    if not card or card.problems():
-        return _error(request, "Configure uma pasta de cartao valida antes de enviar.")
-    if not rom.filename:
-        return _error(request, "Escolha o arquivo da ROM.")
+def _norm(name: str) -> str:
+    return re.sub(r"\s+", " ", PurePath(name).stem).strip().lower()
 
+
+async def _save_job(card: Card, rom: UploadFile, image_bytes: bytes | None, cover_mode: str) -> tuple[str, str | None]:
     job_id = str(uuid.uuid4())
     job = JOBS / job_id
     job.mkdir(parents=True)
     rom_name = PurePath(rom.filename).name
-    rom_path = job / "rom.bin"
-    with open(rom_path, "wb") as f:
+    with open(job / "rom.bin", "wb") as f:
         shutil.copyfileobj(rom.file, f, 1024 * 1024)
-
-    result = analyze(rom_path, rom_name, card.known_arcade())
-
+    result = analyze(job / "rom.bin", rom_name, card.known_arcade())
     cover_error = None
-    if image is not None and image.filename:
+    if image_bytes:
         try:
-            (job / "cover.png").write_bytes(make_cover(await image.read(), cover_mode))
-        except Exception as e:  # imagem invalida
+            (job / "cover.png").write_bytes(make_cover(image_bytes, cover_mode))
+        except Exception as e:
             cover_error = f"Nao consegui ler a imagem: {e}"
+    (job / "job.json").write_text(json.dumps({"analysis": result.to_dict(), "rom_name": rom_name},
+                                             ensure_ascii=False))
+    return job_id, cover_error
 
-    (job / "job.json").write_text(json.dumps({
-        "analysis": result.to_dict(), "rom_name": rom_name, "cover_mode": cover_mode,
-    }, ensure_ascii=False))
-    return _review(request, job_id, cover_error=cover_error)
+
+@app.post("/analyze", response_class=HTMLResponse)
+async def analyze_upload(request: Request, rom: list[UploadFile] = File(...),
+                         image: list[UploadFile] | None = File(None), cover_mode: str = Form("crop")):
+    card = current_card()
+    if not card or card.problems():
+        return page(request, "_error.html", {"msg": "Configure uma pasta de cartao valida antes de enviar."}, 400)
+    _cleanup_jobs()
+    roms = [r for r in rom if r.filename]
+    if not roms:
+        return page(request, "_error.html", {"msg": "Escolha o arquivo da ROM."}, 400)
+    images = [i for i in (image or []) if i.filename]
+
+    if len(roms) == 1:
+        img = await images[0].read() if images else None
+        job_id, cover_error = await _save_job(card, roms[0], img, cover_mode)
+        return _review(request, job_id, cover_error=cover_error)
+
+    by_name = {_norm(i.filename): i for i in images}
+    used = set()
+    rows = []
+    for r in roms:
+        key = _norm(r.filename)
+        img = by_name.get(key)
+        if img:
+            used.add(key)
+        job_id, cover_error = await _save_job(card, r, await img.read() if img else None, cover_mode)
+        rows.append(_batch_row(card, job_id, cover_error))
+    batch_id = str(uuid.uuid4())
+    (JOBS / f"batch-{batch_id}.json").write_text(json.dumps([r["job_id"] for r in rows]))
+    counts = {s: sum(1 for r in rows if r["status"] == s) for s in ("ok", "warn", "error")}
+    unmatched = [i.filename for k, i in by_name.items() if k not in used]
+    return page(request, "_batch.html", {"rows": rows, "batch_id": batch_id, "counts": counts, "unmatched": unmatched})
+
+
+def _batch_row(card: Card, job_id: str, cover_error: str | None) -> dict:
+    job = JOBS / job_id
+    meta = json.loads((job / "job.json").read_text())
+    a = Analysis.from_dict(meta["analysis"])
+    stem = sanitize_stem(PurePath(meta["rom_name"]).stem)
+    status = a.status
+    messages = [c for c in a.checks if c.level in ("warn", "error")]
+    target = f"{a.system}/{stem}{a.target_ext}" if a.system and a.target_ext else None
+    selectable = status != "error"
+    if target and (card.root / target).exists():
+        messages.append(Check("error", "Ja existe no cartao (use o envio individual para substituir)."))
+        selectable = False
+    if cover_error:
+        messages.append(Check("warn", cover_error))
+    return {"job_id": job_id, "name": meta["rom_name"], "status": status, "messages": messages,
+            "target": target, "selectable": selectable, "has_cover": (job / "cover.png").is_file()}
+
+
+@app.post("/apply-batch/{batch_id}", response_class=HTMLResponse)
+def apply_batch(request: Request, batch_id: str, sel: list[str] = Form([]),
+                update_allfiles: str | None = Form(None)):
+    card = ready_card()
+    try:
+        uuid.UUID(batch_id)
+        allowed = set(json.loads((JOBS / f"batch-{batch_id}.json").read_text()))
+    except (ValueError, OSError):
+        raise HTTPException(404, "Lote nao encontrado; faca o upload de novo.")
+    results = []
+    for job_id in sel:
+        if job_id not in allowed:
+            continue
+        job = _job_dir(job_id)
+        meta = json.loads((job / "job.json").read_text())
+        a = Analysis.from_dict(meta["analysis"])
+        stem = sanitize_stem(PurePath(meta["rom_name"]).stem)
+        cover = job / "cover.png"
+        plan = card.plan(a, job / "rom.bin", cover.read_bytes() if cover.is_file() else None,
+                         stem, stem, "", bool(update_allfiles), False)
+        if not plan.ok:
+            results.append({"ok": False, "name": meta["rom_name"], "msg": "; ".join(plan.errors)})
+            continue
+        card.apply(plan, BACKUPS, TRASH)
+        shutil.rmtree(job, ignore_errors=True)
+        results.append({"ok": True, "rel": plan.changes[0].rel, "msg": ""})
+    ok = sum(1 for r in results if r["ok"])
+    return page(request, "_batch_done.html", {"results": results, "ok": ok, "failed": len(results) - ok})
 
 
 def _review(request: Request, job_id: str, cover_error: str | None = None,
@@ -127,7 +463,7 @@ def _review(request: Request, job_id: str, cover_error: str | None = None,
     if plan is None and card and a.status != "error":
         plan = card.plan(a, job / "rom.bin", (job / "cover.png").read_bytes() if has_cover else None,
                          form["stem"], form["display"], form["core"], form["update_allfiles"], form["overwrite"])
-    return templates.TemplateResponse(request, "_review.html", {
+    return page(request, "_review.html", {
         "job_id": job_id, "a": a, "system": SYSTEMS.get(a.system or ""), "form": form,
         "cores": card.cores_for(a.rom_ext) if card else [],
         "has_cover": has_cover, "cover_error": cover_error, "plan": plan,
@@ -155,17 +491,20 @@ def apply(request: Request, job_id: str, stem: str = Form(...), display: str = F
     a = Analysis.from_dict(meta["analysis"])
     card = current_card()
     if not card or card.problems():
-        return _error(request, "Cartao nao encontrado. Ele foi desmontado?")
+        return page(request, "_error.html", {"msg": "Cartao nao encontrado. Ele foi desmontado?"}, 400)
     form = _form(stem, display, core, update_allfiles, overwrite)
     cover = job / "cover.png"
     plan = card.plan(a, job / "rom.bin", cover.read_bytes() if cover.is_file() else None,
                      form["stem"], form["display"], form["core"], form["update_allfiles"], form["overwrite"])
     if not plan.ok:
         return _review(request, job_id, form=form, plan=plan)
-    backup = card.apply(plan, BACKUPS)
+    card.apply(plan, BACKUPS, TRASH)
     shutil.rmtree(job, ignore_errors=True)
-    return templates.TemplateResponse(request, "_done.html", {
-        "plan": plan, "backup": backup if backup.exists() else None, "card": card,
+    rel = plan.changes[0].rel
+    sys_, fname = rel.split("/", 1)
+    return page(request, "_done.html", {
+        "plan": plan, "title": "Pronto!",
+        "links": [("Ver jogo", f"/game/{sys_}/{quote(fname)}"), ("Adicionar outro", "/add")],
     })
 
 
@@ -175,10 +514,6 @@ def cover_preview(job_id: str):
     if not p.is_file():
         raise HTTPException(404)
     return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-store"})
-
-
-def _error(request: Request, msg: str) -> HTMLResponse:
-    return templates.TemplateResponse(request, "_error.html", {"msg": msg}, status_code=400)
 
 
 def main() -> None:

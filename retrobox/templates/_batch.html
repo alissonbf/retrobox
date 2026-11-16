@@ -1,0 +1,29 @@
+<section class="card">
+  <h2>{{ rows|length }} jogos analisados
+    <span class="badge ok">{{ counts.ok }} ok</span>
+    {% if counts.warn %}<span class="badge warn">{{ counts.warn }} com aviso</span>{% endif %}
+    {% if counts.error %}<span class="badge error">{{ counts.error }} com erro</span>{% endif %}
+  </h2>
+  <form id="batch" action="/apply-batch/{{ batch_id }}" method="post" data-target="#result">
+    <table class="batch">
+      <thead><tr><th></th><th>Capa</th><th>Jogo</th><th>Resultado</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr class="{{ r.status }}">
+          <td><input type="checkbox" name="sel" value="{{ r.job_id }}" aria-label="Gravar {{ r.name }}"
+                {{ 'checked' if r.selectable }} {{ 'disabled' if not r.selectable }}></td>
+          <td>{% if r.has_cover %}<img src="/jobs/{{ r.job_id }}/cover.png" width="80" height="60" alt="">{% else %}<span class="muted small">—</span>{% endif %}</td>
+          <td><strong>{{ r.name }}</strong><div class="muted small">{{ r.target or '' }}</div></td>
+          <td>
+            <span class="badge {{ r.status }}">{% if r.status == 'ok' %}Deve funcionar{% elif r.status == 'warn' %}Provavelmente{% else %}Não vai funcionar{% endif %}</span>
+            {% for m in r.messages %}<div class="small {{ m.level }}-text">{{ m.msg }}</div>{% endfor %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if unmatched %}<p class="warn-text small">Imagens sem ROM de mesmo nome: {{ unmatched | join(', ') }}</p>{% endif %}
+    <label class="inline"><input type="checkbox" name="update_allfiles" value="1" checked> Atualizar também o índice geral (allfiles.lst)</label>
+    <button type="submit">Gravar selecionados</button>
+  </form>
+</section>

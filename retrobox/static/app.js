@@ -4,7 +4,7 @@ async function send(form, url, target) {
   const label = btn && btn.textContent;
   if (btn && url === form.action) { btn.disabled = true; btn.textContent = 'Aguarde…'; }
   try {
-    const res = await fetch(url, { method: 'POST', body: new FormData(form) });
+    const res = await fetch(url, { method: 'POST', body: new FormData(form), headers: { 'X-Fragment': '1' } });
     target.innerHTML = await res.text();
   } catch (e) {
     target.innerHTML = '<section class="card"><ul class="checks"><li class="error">Falha de conexão com o app: ' + e + '</li></ul></section>';
@@ -32,7 +32,7 @@ document.addEventListener('input', (ev) => {
   if (!form || !form.dataset.review) return;
   clearTimeout(timer);
   timer = setTimeout(async () => {
-    const res = await fetch(form.dataset.review, { method: 'POST', body: new FormData(form) });
+    const res = await fetch(form.dataset.review, { method: 'POST', body: new FormData(form), headers: { 'X-Fragment': '1' } });
     const html = await res.text();
     const tmp = document.createElement('div');
     tmp.innerHTML = html;

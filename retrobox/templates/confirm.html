@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · RetroBox{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ back }}">← Voltar</a></p>
+<section class="card">
+  <h2>{{ title }}</h2>
+  {% if preview %}
+    <div class="compare">
+      {% if preview.old %}<figure><img src="{{ preview.old }}" width="320" height="240" alt="Capa atual"><figcaption>Atual</figcaption></figure>{% endif %}
+      <figure><img src="{{ preview.new }}" width="320" height="240" alt="Nova capa"><figcaption>Nova (320×240)</figcaption></figure>
+    </div>
+  {% endif %}
+  {% if plan.errors %}
+    <ul class="checks">{% for e in plan.errors %}<li class="error">{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if plan.warnings %}
+    <ul class="checks">{% for w in plan.warnings %}<li class="warn">{{ w }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if plan.changes %}
+    <h3>O que vai mudar</h3>
+    <ul class="plan">
+      {% for ch in plan.changes %}<li><span class="tag {{ ch.action }}">{{ ch.action }}</span> <code>{{ ch.rel }}</code> <span class="muted">{{ ch.desc }}</span></li>{% endfor %}
+    </ul>
+  {% endif %}
+  {% if plan.ok %}
+  <form method="post" action="{{ action }}" class="row">
+    {% for k, v in hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input type="hidden" name="confirm" value="1">
+    <button type="submit" class="{{ 'danger' if danger }}">{{ button }}</button>
+    <a href="{{ back }}">Cancelar</a>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

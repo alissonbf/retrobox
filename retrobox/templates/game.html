@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ g.display }} · RetroBox{% endblock %}
+{% block content %}
+{% set base = "/game/" ~ g.system ~ "/" ~ (g.filename | urlencode) %}
+<p class="crumbs"><a href="/games?system={{ g.system }}">← {{ system.name }}</a></p>
+
+<section class="card">
+  <h2>
+    {{ g.display }}
+    <form method="post" action="{{ base }}/favorite" class="inline-form">
+      <input type="hidden" name="on" value="{{ '0' if g.favorite else '1' }}">
+      <button type="submit" class="ghost" title="{{ 'Remover dos favoritos' if g.favorite else 'Adicionar aos favoritos' }}">
+        {{ '★ Favorito' if g.favorite else '☆ Favoritar' }}
+      </button>
+    </form>
+  </h2>
+  <div class="split">
+    <div class="cover">
+      {% if g.covers %}
+        <img src="/cover/{{ g.system }}/{{ g.covers[0] | urlencode }}" width="320" height="240" alt="Capa">
+        {% if g.covers|length > 1 %}<p class="muted">+{{ g.covers|length - 1 }} imagem(ns) extra</p>{% endif %}
+      {% else %}
+        <div class="nocover">Sem capa</div>
+      {% endif %}
+    </div>
+    <dl class="facts">
+      <dt>Arquivo</dt><dd><code>{{ g.rel }}</code></dd>
+      <dt>Tamanho</dt><dd>{{ size }}</dd>
+      <dt>Nome (2º idioma)</dt><dd>{{ g.cn }}</dd>
+      <dt>Emulador</dt><dd>{{ g.core or 'Padrão do aparelho' }}</dd>
+      <dt>Na lista do menu</dt><dd>{{ 'Sim' if g.in_list else 'Não (o app adiciona ao salvar)' }}</dd>
+      <dt>Saves e states</dt><dd>
+        {% if related %}<ul class="plain">{% for r in related %}<li><code>{{ r }}</code></li>{% endfor %}</ul>
+        {% else %}<span class="muted">nenhum</span>{% endif %}
+      </dd>
+    </dl>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Editar</h2>
+  <form method="post" action="{{ base }}/edit">
+    <label>Nome no menu <input name="display" value="{{ g.display }}"></label>
+    <label>Nome do arquivo <span class="muted">(sem extensão; renomeia também capa, saves e states)</span>
+      <input name="stem" value="{{ g.stem }}"></label>
+    {% if cores|length > 1 %}
+    <label>Emulador
+      <select name="core">
+        <option value="" {{ 'selected' if not g.core }}>Padrão do aparelho</option>
+        {% for name, file in cores %}<option value="{{ file }}" {{ 'selected' if g.core == file }}>{{ name }} ({{ file }})</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <button type="submit">Revisar mudanças</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Capa</h2>
+  <form method="post" action="{{ base }}/cover" enctype="multipart/form-data">
+    <label>Nova imagem <input type="file" name="image" accept="image/*" required></label>
+    <fieldset class="row">
+      <label class="inline"><input type="radio" name="cover_mode" value="crop" checked> Preencher a tela</label>
+      <label class="inline"><input type="radio" name="cover_mode" value="fit"> Imagem inteira</label>
+    </fieldset>
+    <button type="submit">Pré-visualizar</button>
+  </form>
+  {% if g.covers %}
+  <form method="post" action="{{ base }}/cover/remove" class="mt">
+    <button type="submit" class="ghost">Remover capa</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card danger">
+  <h2>Excluir</h2>
+  <form method="post" action="{{ base }}/delete">
+    <label class="inline"><input type="checkbox" name="with_saves" value="1"> Excluir também saves e states</label>
+    <p class="muted">Os arquivos vão para a lixeira do app e podem ser restaurados.</p>
+    <button type="submit" class="danger">Revisar exclusão</button>
+  </form>
+</section>
+{% endblock %}

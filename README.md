@@ -1,8 +1,16 @@
 # RetroBox
 
-Webapp local para adicionar jogos ao **R36S (clone HiChip, frontend icube)**:
-envia a ROM e uma imagem, o app analisa a compatibilidade, gera a capa 320x240,
-coloca a ROM na pasta certa e atualiza as listas do cartão SD.
+Webapp local para gerenciar os jogos do **R36S (clone HiChip, frontend icube)**.
+
+- **Jogos**: grade de capas por sistema, busca e filtros (favoritos, sem capa, fora da lista do menu).
+- **Detalhe do jogo**: editar nome no menu, renomear o arquivo (leva junto capa, saves e states),
+  forçar um emulador, trocar/remover a capa, favoritar e excluir.
+- **Adicionar**: uma ou várias ROMs de uma vez; analisa a compatibilidade, gera a capa 320x240
+  e grava nas listas do cartão. No lote, cada capa é ligada à ROM de mesmo nome.
+- **Lixeira**: tudo que é excluído vai para `data/trash/` (no computador) e pode ser restaurado,
+  inclusive as linhas das listas.
+
+Toda alteração mostra antes o que vai mudar e faz backup das listas em `data/backups/`.
 
 ## Rodar
 
@@ -23,7 +31,8 @@ Para testar sem mexer no cartão real, crie uma cópia só com as listas (sem RO
 .venv/bin/python scripts/make_sandbox.py ../R36s data/sandbox-card
 ```
 
-e informe `data/sandbox-card` como pasta do cartão.
+Com `--amostra 40`, copia também 40 jogos de cada sistema (menos PS), com capas e saves.
+Depois informe `data/sandbox-card` como pasta do cartão.
 
 ## Testes
 
@@ -38,8 +47,9 @@ e informe `data/sandbox-card` como pasta do cartão.
    imagens de CD de PS1) e diz se deve funcionar, se provavelmente funciona ou se não vai funcionar.
    Arcade: confere se o nome do romset é conhecido pelo aparelho.
 2. **Capa** (`retrobox/cover.py`): PNG 320x240 RGB 8 bits, cortando ou com faixas pretas.
-3. **Cartão** (`retrobox/card.py`): monta um plano de mudanças, faz backup dos arquivos
-   alterados em `data/backups/<data>/` e grava de forma atômica:
+3. **Cartão** (`retrobox/card.py`, `retrobox/lists.py`): lê a biblioteca (com cache por data de
+   modificação), monta um plano de mudanças, faz backup em `data/backups/<data>/` e grava de forma atômica.
+   Ao adicionar um jogo:
    - `<SIS>/<jogo>.zip` (ROMs soltas são zipadas; PS1 `.bin` vira `.img`)
    - `<SIS>/images/<jogo>.png`
    - `<SIS>/filelist.csv` (UTF-8 com BOM, CRLF)
