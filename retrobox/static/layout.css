@@ -34,6 +34,13 @@ img { max-width: 100%; }
 .rb-topbar .rb-tabs { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; }
 .rb-topbar .rb-tabs__item { white-space: nowrap; }
 .rb-topbar__theme { margin-left: auto; }
+/* qual cartao o app esta usando (leva a aba Cartao); selo quando e o cartao de teste */
+.rb-topbar__card {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0;
+  font-size: var(--font-size-sm); color: var(--color-text); text-decoration: none;
+}
+.rb-topbar__card:hover .rb-topbar__card-name { color: var(--color-action); }
+.rb-topbar__card-name { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rb-main { max-width: var(--size-content); margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-7); }
 
 /* ===================================================================== 3. layout */

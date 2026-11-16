@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from textwrap import dedent
 
 # Versao do design system. Ao mudar, registre em retrobox/design/CHANGELOG.md (regras: DESIGN.md, secao 8).
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 # Classes descontinuadas: classe -> o que usar no lugar. Continuam funcionando por uma versao MENOR;
 # o teste falha se uma tela ainda as usa, e a classe sai do CSS na proxima versao MAIOR.

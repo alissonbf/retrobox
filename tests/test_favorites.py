@@ -32,7 +32,8 @@ def test_page_shows_order_broken_and_recent(tmp_path, monkeypatch, fav_card):
     client, _ = _client(tmp_path, monkeypatch, fav_card)
     html = client.get("/favorites").text
     assert html.index("Alfa") < html.index("Sumiu") < html.index("Beta")   # ordem do arquivo
-    assert "1 favorito quebrado" in html and "não está no cartão" in html
+    assert "1 favorito quebrado" in html and "não encontrado neste cartão" in html
+    assert f"<code>{fav_card}</code>" in html                          # diz em que pasta procurou
     recent = html[html.index('id="fav-recent"'):]
     assert recent.count("SFC/Gama.zip") >= 1 and "Nada" not in recent       # sem repetir e so os que existem
     assert 'aria-current="page"' in html and ">Favoritos<" in html
@@ -90,3 +91,24 @@ def test_search_and_grid_star(tmp_path, monkeypatch, fav_card):
     grid = client.get("/games?system=SFC").text
     assert grid.count('class="rb-star"') == 4                             # uma estrela por jogo
     assert len(re.findall(r'aria-pressed="true"', grid)) >= 2             # Alfa e Beta favoritos
+
+
+def test_topbar_shows_card_in_use_and_test_badge(tmp_path, monkeypatch, fav_card):
+    client, _ = _client(tmp_path, monkeypatch, fav_card)
+    html = client.get("/games").text
+    top = html[html.index('class="rb-topbar"'):html.index("</header>")]
+    assert f"<strong class=\"rb-topbar__card-name\">{fav_card.name}</strong>" in top
+    assert str(fav_card) in top and "Cartão de teste" not in top          # cartao comum: sem selo
+    (fav_card / ".retrobox-teste").write_text("x")
+    html = client.get("/favorites").text
+    assert "Cartão de teste" in html[:html.index("</header>")]           # marcador: selo no topo
+    assert "só tem uma amostra das ROMs" in html                           # e explica os favoritos quebrados
+
+
+def test_card_inside_app_data_counts_as_test(tmp_path, monkeypatch, fav_card):
+    import shutil
+    inside = tmp_path / "data" / "sandbox-card"
+    shutil.copytree(fav_card, inside)
+    client, _ = _client(tmp_path, monkeypatch, inside)
+    html = client.get("/games").text
+    assert "Cartão de teste" in html[:html.index("</header>")]

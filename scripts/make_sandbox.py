@@ -57,6 +57,8 @@ def main() -> None:
                     out = dst / p.relative_to(src)
                     out.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(p, out)
+    # marcador: o app mostra o selo "Cartao de teste" na barra do topo quando o cartao em uso tem este arquivo
+    (dst / ".retrobox-teste").write_text("Cartao de teste criado por scripts/make_sandbox.py (amostra, nao e o cartao real).\n")
     print(f"Cartao de teste criado em {dst.resolve()}")
 
 

@@ -4,6 +4,13 @@ Versão no formato MAIOR.MENOR.CORREÇÃO (a regra de cada número está no DESI
 A versão mais recente fica em cima e precisa ser igual a `VERSION` em `retrobox/design/catalog.py`
 (o teste `tests/test_governance.py` confere).
 
+## 1.4.0 — 2026-11-16
+
+- Adicionado: a barra do topo mostra o cartão em uso (`rb-topbar__card`, leva à aba Cartão), com o selo "Cartão de teste"
+  quando a pasta tem o marcador `.retrobox-teste` ou fica dentro de `data/` do app.
+- Adicionado: função global dos templates `card_info()`, que vale em qualquer página.
+- Mudado: favorito quebrado diz "não encontrado neste cartão" e o aviso mostra em que pasta o app procurou.
+
 ## 1.3.0 — 2026-11-16
 
 - Adicionado: componente Estrela (`rb-star`), para favoritar.

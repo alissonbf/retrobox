@@ -3,6 +3,7 @@
 {% import "_favorites.html" as fav %}
 {% block title %}Favoritos · RetroBox{% endblock %}
 {% block content %}
+{% set ci = card_info() %}
 {{ p.page_header("Favoritos", "Os jogos da lista de favoritos do aparelho, na ordem em que ele mostra. Cada mudança é gravada na hora no cartão, com cópia de segurança.") }}
 
 <div id="fav-main">
@@ -10,7 +11,8 @@
   <div class="rb-alert rb-alert--warning">
     <strong class="rb-alert__title">{{ broken }} favorito{{ 's' if broken != 1 }} quebrado{{ 's' if broken != 1 }}</strong>
     <div class="rb-row">
-      <span>Aponta{{ 'm' if broken != 1 }} para jogos que não estão no cartão (ou a linha está corrompida).</span>
+      <span>Aponta{{ 'm' if broken != 1 }} para jogos que não estão em <code>{{ ci.path }}</code> (ou a linha está corrompida).
+        {% if ci.test %}Este é o <strong>cartão de teste</strong>, que só tem uma amostra das ROMs: no cartão de verdade, esses jogos podem existir.{% endif %}</span>
       <form method="post" action="/favorites/clean"><button type="submit" class="rb-btn rb-btn--secondary rb-btn--sm">Limpar…</button></form>
     </div>
   </div>
@@ -34,7 +36,7 @@
           {% if e.game %}<a href="/game/{{ e.game.system }}/{{ e.game.filename | urlencode }}">{{ name }}</a>
             <span><span class="rb-tag">{{ e.game.system | console }}</span></span>
           {% else %}<span>{{ name }}</span>
-            <span>{{ p.level_badge("warn", "não está no cartão") }}</span>{% endif %}
+            <span>{{ p.level_badge("warn", "não encontrado neste cartão") }}</span>{% endif %}
         </div>
         <div class="rb-orderlist__actions">
           {{ fav.move(e.rel, "top", "Mover " ~ name ~ " para o topo", "⤒", back, loop.first) }}

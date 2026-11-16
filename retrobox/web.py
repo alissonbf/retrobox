@@ -115,6 +115,26 @@ def ready_card() -> Card:
     return card
 
 
+SANDBOX_MARK = ".retrobox-teste"  # criado por scripts/make_sandbox.py
+
+
+def card_info() -> dict | None:
+    """Cartao em uso, para a barra do topo: nome, caminho e se e um cartao de teste."""
+    path = load_config().get("card")
+    if not path:
+        return None
+    p = Path(path)
+    try:
+        inside_data = p.resolve().is_relative_to(DATA)
+    except OSError:
+        inside_data = False
+    return {"name": p.name or str(p), "path": str(p), "test": (p / SANDBOX_MARK).is_file() or inside_data}
+
+
+# funcao global dos templates: {% set ci = card_info() %}. Vale ate para rotas que montam o template direto.
+templates.env.globals["card_info"] = card_info
+
+
 def page(request: Request, name: str, ctx: dict, status_code: int = 200) -> HTMLResponse:
     return templates.TemplateResponse(request, name, ctx, status_code=status_code)
 

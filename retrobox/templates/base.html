@@ -26,6 +26,13 @@
 <div id="rb-progress" class="rb-progress" aria-hidden="true"></div>
 <header class="rb-topbar">
   <a class="rb-brand" href="/games">RetroBox</a>
+  {% set ci = card_info() %}
+  <a class="rb-topbar__card" href="/settings" title="{{ ('Cartão em uso: ' ~ ci.path) if ci else 'Escolha a pasta do cartão' }}">
+    {% if ci %}
+      <span class="rb-text-muted">Cartão:</span> <strong class="rb-topbar__card-name">{{ ci.name }}</strong>
+      {% if ci.test %}<span class="rb-badge rb-badge--warning">Cartão de teste</span>{% endif %}
+    {% else %}<span class="rb-badge rb-badge--danger">Nenhum cartão</span>{% endif %}
+  </a>
   <nav class="rb-tabs" aria-label="Menu principal">
     {% for key, label, href in (("games", "Jogos", "/games"), ("favorites", "Favoritos", "/favorites"), ("add", "Adicionar", "/add"), ("media", "Mídia", "/media"),
                                 ("maintenance", "Manutenção", "/maintenance"), ("saves", "Saves", "/saves"), ("backup", "Backup", "/backup"),
