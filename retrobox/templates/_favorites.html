@@ -1,0 +1,35 @@
+{#- Pecas da tela de favoritos. Tudo grava na hora (POST) e o servidor devolve a pagina;
+    o htmx troca so as regioes da tela, mantendo a rolagem e o que voce digitou na busca. -#}
+
+{#- Atributos para um formulario que atualiza a lista de favoritos, os resultados da busca e os recentes. -#}
+{% macro region() -%}
+hx-target="#fav-main" hx-select="#fav-main" hx-select-oob="#fav-results,#fav-recent" hx-swap="outerHTML"
+{%- endmacro %}
+
+
+{#- Estrela de favoritar.
+    fragment=true: troca so a propria estrela (grade de jogos).
+    fragment=false: atualiza as regioes da tela de favoritos (region()). -#}
+{% macro star(rel, on, name, back, ctx="g", fragment=true) -%}
+<form method="post" action="/favorites/toggle"
+      hx-post="/favorites/toggle" {% if fragment %}hx-target="this" hx-swap="outerHTML" hx-headers='{"X-Fragment": "1"}'{% else %}{{ region() }}{% endif %}>
+  <input type="hidden" name="rel" value="{{ rel }}">
+  <input type="hidden" name="on" value="{{ '0' if on else '1' }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <button type="submit" class="rb-star" id="star-{{ ctx }}-{{ rel | dom_id }}" aria-pressed="{{ 'true' if on else 'false' }}"
+          title="{{ 'Tirar dos favoritos' if on else 'Favoritar' }}"
+          aria-label="{{ ('Tirar ' ~ name ~ ' dos favoritos') if on else ('Favoritar ' ~ name) }}">{{ '★' if on else '☆' }}</button>
+</form>
+{%- endmacro %}
+
+
+{#- Botao de mover na lista (↑ ↓ topo). -#}
+{% macro move(rel, where, label, symbol, back, disabled=false) -%}
+<form method="post" action="/favorites/move" hx-post="/favorites/move" {{ region() }}>
+  <input type="hidden" name="rel" value="{{ rel }}">
+  <input type="hidden" name="where" value="{{ where }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <button type="submit" class="rb-btn rb-btn--secondary rb-btn--sm" id="mv-{{ where }}-{{ rel | dom_id }}"
+          aria-label="{{ label }}" title="{{ label }}" {{ 'disabled' if disabled }}>{{ symbol }}</button>
+</form>
+{%- endmacro %}

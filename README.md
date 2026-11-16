@@ -5,6 +5,10 @@ Webapp local para gerenciar os jogos do **R36S (clone HiChip, frontend icube)**.
 - **Jogos**: grade de capas por sistema, busca e filtros (favoritos, sem capa, fora da lista do menu).
 - **Detalhe do jogo**: editar nome no menu, renomear o arquivo (leva junto capa, saves e states),
   forçar um emulador, trocar/remover a capa, favoritar e excluir.
+- **Favoritos**: a lista de favoritos do aparelho na ordem dele; reordenar (↑ ↓ topo), tirar, adicionar
+  pela busca ou pelos jogados recentemente (`recent.lst`) e limpar favoritos de jogos que sumiram.
+  A ★ também aparece em cada jogo da grade. Essas mudanças gravam na hora (com backup); tirar vários
+  de uma vez e limpar passam pela prévia.
 - **Adicionar**: uma ou várias ROMs de uma vez; analisa a compatibilidade, gera a capa 320x240
   e grava nas listas do cartão. No lote, cada capa é ligada à ROM de mesmo nome.
 - **Mídia**: música, música do menu (`BGM/`, só MP3), vídeos, fotos e ebooks. Envia vários arquivos
@@ -25,7 +29,8 @@ Webapp local para gerenciar os jogos do **R36S (clone HiChip, frontend icube)**.
 - **Lixeira**: tudo que é excluído vai para `data/trash/` (no computador) e pode ser restaurado,
   inclusive as linhas das listas.
 
-Toda alteração mostra antes o que vai mudar e faz backup das listas em `data/backups/`.
+Toda alteração mostra antes o que vai mudar e faz backup das listas em `data/backups/`
+(exceto as mudanças pequenas de favoritos, que gravam na hora, também com backup).
 
 ## Rodar
 
@@ -98,7 +103,7 @@ Opcional: para rodar essa conferência a cada commit, instale o gancho do git co
    - `cubegm/allfiles.lst` (opcional)
    - `cubegm/cores/filelist.xml` (só se escolher um emulador específico)
 
-Saves, states, favoritos e recentes nunca são tocados.
+Ao adicionar um jogo, saves, states, favoritos e recentes não são tocados.
 
 ## Limitações conhecidas
 

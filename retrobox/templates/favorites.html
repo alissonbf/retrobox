@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% import "_patterns.html" as p %}
+{% import "_favorites.html" as fav %}
+{% block title %}Favoritos · RetroBox{% endblock %}
+{% block content %}
+{{ p.page_header("Favoritos", "Os jogos da lista de favoritos do aparelho, na ordem em que ele mostra. Cada mudança é gravada na hora no cartão, com cópia de segurança.") }}
+
+<div id="fav-main">
+  {% if broken %}
+  <div class="rb-alert rb-alert--warning">
+    <strong class="rb-alert__title">{{ broken }} favorito{{ 's' if broken != 1 }} quebrado{{ 's' if broken != 1 }}</strong>
+    <div class="rb-row">
+      <span>Aponta{{ 'm' if broken != 1 }} para jogos que não estão no cartão (ou a linha está corrompida).</span>
+      <form method="post" action="/favorites/clean"><button type="submit" class="rb-btn rb-btn--secondary rb-btn--sm">Limpar…</button></form>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if favs %}
+  <section class="rb-card">
+    <h2 class="rb-h2">{{ favs|length }} favorito{{ 's' if favs|length != 1 }}</h2>
+    <form id="fav-remove" method="post" action="/favorites/remove"></form>
+    <ol class="rb-orderlist">
+      {% for e in favs %}
+      {% set name = e.game.display if e.game else e.display %}
+      <li class="rb-orderlist__item">
+        <span class="rb-orderlist__pos">{{ loop.index }}</span>
+        <label class="rb-check"><input type="checkbox" name="rel" value="{{ e.rel }}" form="fav-remove" aria-label="Selecionar {{ name }}"></label>
+        <span class="rb-cover rb-cover--thumb"><span class="rb-cover__frame">
+          {% if e.game and e.game.covers %}<img loading="lazy" src="/cover/{{ e.game.system }}/{{ e.game.covers[0] | urlencode }}" width="80" height="60" alt="">
+          {% else %}<span class="rb-cover__empty">—</span>{% endif %}
+        </span></span>
+        <div class="rb-orderlist__main">
+          {% if e.game %}<a href="/game/{{ e.game.system }}/{{ e.game.filename | urlencode }}">{{ name }}</a>
+            <span><span class="rb-tag">{{ e.game.system | console }}</span></span>
+          {% else %}<span>{{ name }}</span>
+            <span>{{ p.level_badge("warn", "não está no cartão") }}</span>{% endif %}
+        </div>
+        <div class="rb-orderlist__actions">
+          {{ fav.move(e.rel, "top", "Mover " ~ name ~ " para o topo", "⤒", back, loop.first) }}
+          {{ fav.move(e.rel, "up", "Subir " ~ name, "↑", back, loop.first) }}
+          {{ fav.move(e.rel, "down", "Descer " ~ name, "↓", back, loop.last) }}
+          {{ fav.star(e.rel, true, name, back, ctx="lista", fragment=false) }}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="rb-actions">
+      <button type="button" class="rb-btn rb-btn--ghost" form="fav-remove" data-check-all="rel">Marcar todos</button>
+      <button type="submit" class="rb-btn rb-btn--secondary" form="fav-remove">Tirar selecionados…</button>
+    </div>
+  </section>
+  {% else %}
+  {{ p.empty_state("Sem favoritos", "Nenhum jogo na lista de favoritos ainda. Busque um jogo abaixo ou use a ★ na tela de jogos.") }}
+  {% endif %}
+</div>
+
+<section class="rb-card rb-stack">
+  <h2 class="rb-h2">Adicionar</h2>
+  <form class="rb-row" method="get" action="/favorites" role="search"
+        hx-get="/favorites" hx-trigger="input changed delay:300ms from:find input, submit"
+        hx-target="#fav-results" hx-select="#fav-results" hx-swap="outerHTML" hx-replace-url="true">
+    <input class="rb-input rb-grow" type="search" name="q" value="{{ q }}" placeholder="Buscar um jogo pelo nome…" aria-label="Buscar um jogo para favoritar">
+    <button type="submit" class="rb-btn rb-btn--secondary">Buscar</button>
+  </form>
+  <div id="fav-results" aria-live="polite">
+    {% if q %}
+      {% if results %}
+      <ul class="rb-orderlist">
+        {% for g in results %}
+        <li class="rb-orderlist__item">
+          <span class="rb-orderlist__pos"></span><span></span>
+          <span class="rb-cover rb-cover--thumb"><span class="rb-cover__frame">
+            {% if g.covers %}<img loading="lazy" src="/cover/{{ g.system }}/{{ g.covers[0] | urlencode }}" width="80" height="60" alt="">
+            {% else %}<span class="rb-cover__empty">—</span>{% endif %}
+          </span></span>
+          <div class="rb-orderlist__main"><span>{{ g.display }}</span><span><span class="rb-tag">{{ g.system | console }}</span></span></div>
+          <div class="rb-orderlist__actions">{{ fav.star(g.system ~ "/" ~ g.filename, (g.system ~ "/" ~ g.filename) in fav_rels, g.display, back, ctx="busca", fragment=false) }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if more %}<p class="rb-text-muted rb-text-small">Mostrando os primeiros {{ results|length }}; refine a busca.</p>{% endif %}
+      {% else %}
+      <p class="rb-text-muted">Nenhum jogo com “{{ q }}” no nome.</p>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+
+<section class="rb-card rb-stack" id="fav-recent">
+  <h2 class="rb-h2">Jogados recentemente</h2>
+  {% if recent %}
+  <p class="rb-text-muted rb-text-small">A lista que o próprio aparelho grava quando você abre um jogo.</p>
+  <ul class="rb-orderlist">
+    {% for e in recent %}
+    <li class="rb-orderlist__item">
+      <span class="rb-orderlist__pos"></span><span></span>
+      <span class="rb-cover rb-cover--thumb"><span class="rb-cover__frame">
+        {% if e.game.covers %}<img loading="lazy" src="/cover/{{ e.game.system }}/{{ e.game.covers[0] | urlencode }}" width="80" height="60" alt="">
+        {% else %}<span class="rb-cover__empty">—</span>{% endif %}
+      </span></span>
+      <div class="rb-orderlist__main"><span>{{ e.game.display }}</span><span><span class="rb-tag">{{ e.game.system | console }}</span></span></div>
+      <div class="rb-orderlist__actions">{{ fav.star(e.rel, e.rel in fav_rels, e.game.display, back, ctx="recente", fragment=false) }}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="rb-text-muted">O aparelho ainda não registrou jogos recentes.</p>
+  {% endif %}
+</section>
+{% endblock %}

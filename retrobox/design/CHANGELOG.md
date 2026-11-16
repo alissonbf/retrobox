@@ -4,6 +4,15 @@ Versão no formato MAIOR.MENOR.CORREÇÃO (a regra de cada número está no DESI
 A versão mais recente fica em cima e precisa ser igual a `VERSION` em `retrobox/design/catalog.py`
 (o teste `tests/test_governance.py` confere).
 
+## 1.3.0 — 2026-11-16
+
+- Adicionado: componente Estrela (`rb-star`), para favoritar.
+- Adicionado: padrão Lista ordenável (`rb-orderlist`), mover com botões ↑ ↓ e topo.
+- Adicionado: vaga sobre a capa no padrão Jogo (`{% call p.game_tile(...) %}`, `rb-game-cell`).
+- Mudado: "Marcar todos" também marca caixas ligadas ao formulário pelo atributo `form`.
+- Mudado: o menu principal fica sempre na própria linha, abaixo da marca (com 10 abas, ao lado dela quebrava).
+- Corrigido: o `?v=` dos arquivos estáticos acompanha a data do arquivo mais recente (antes, CSS editado ficava velho no navegador).
+
 ## 1.2.0 — 2026-11-16
 
 - Adicionado: componente Barra de carregando (`rb-progress`), ligado em todas as páginas.

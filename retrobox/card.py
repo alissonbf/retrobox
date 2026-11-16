@@ -100,6 +100,15 @@ class Plan:
         return not self.errors
 
 
+@dataclass
+class ListEntry:
+    """Uma linha de favorites.lst ou recent.lst."""
+    index: int              # posicao no arquivo (0 = primeira)
+    rel: str                # SIS/arquivo
+    display: str
+    game: "Game | None"     # None: a linha aponta para um jogo que nao esta no cartao
+
+
 class _Texts:
     """Agrupa as edicoes de listas de um plano (um Change por arquivo)."""
 
@@ -425,6 +434,68 @@ class Card:
         else:
             plan.changes.append(Change(main, "substituir" if (self.root / main).exists() else "criar",
                                        "Capa 320x240", content=png))
+        return plan
+
+    # ------------------------------------------------------------------ favoritos e recentes
+    FAVORITES = "cubegm/favorites.lst"
+    RECENT = "cubegm/recent.lst"
+
+    def list_entries(self, rel_list: str) -> list[ListEntry]:
+        out = []
+        for i, ln in enumerate(self._read_lines(rel_list)):
+            if not ln.strip():
+                continue
+            f = lst_fields(ln)
+            rel = f[0]
+            game = None
+            if rel.count("/") == 1:
+                system, filename = rel.split("/")
+                game = self.game(system, filename)
+            out.append(ListEntry(i, rel, (f[1] if len(f) > 1 and f[1] else rel), game))
+        return out
+
+    def favorites(self) -> list[ListEntry]:
+        return self.list_entries(self.FAVORITES)
+
+    def recent(self) -> list[ListEntry]:
+        """Jogados recentemente (o aparelho grava), sem repetir e so os que existem."""
+        seen, out = set(), []
+        for e in self.list_entries(self.RECENT):
+            if e.game and e.rel not in seen:
+                seen.add(e.rel)
+                out.append(e)
+        return out
+
+    def plan_favorite_move(self, rel: str, where: str) -> Plan:
+        plan = Plan()
+        t = _Texts(self.root)
+        t.lst(self.FAVORITES).move(lst_startswith(rel), where, f"{rel}: {where}")
+        plan.changes += t.changes()
+        return plan
+
+    def plan_favorites_remove(self, rels: list[str]) -> Plan:
+        plan = Plan()
+        t = _Texts(self.root)
+        wanted = set(rels)
+        t.lst(self.FAVORITES).remove(lambda ln: lst_fields(ln)[0] in wanted, "removido dos favoritos")
+        plan.changes += t.changes()
+        if not plan.changes:
+            plan.errors.append("Nenhum dos jogos escolhidos está nos favoritos.")
+        return plan
+
+    def plan_favorites_clean(self) -> Plan:
+        """Tira as linhas que apontam para jogos que nao estao no cartao (ou corrompidas)."""
+        plan = Plan()
+        broken = {e.index for e in self.favorites() if e.game is None}
+        t = _Texts(self.root)
+        f = t.lst(self.FAVORITES)
+        if broken:
+            keep = [ln for i, ln in enumerate(f.lines) if i not in broken]
+            f.lines, f.changed = keep, True
+            f.notes.append(f"{len(broken)} linha(s) de jogo inexistente removida(s)")
+        plan.changes += t.changes()
+        if not plan.changes:
+            plan.errors.append("Não há favoritos quebrados.")
         return plan
 
     def plan_favorite(self, game: Game, on: bool) -> Plan:

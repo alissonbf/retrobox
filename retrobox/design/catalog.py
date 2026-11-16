@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from textwrap import dedent
 
 # Versao do design system. Ao mudar, registre em retrobox/design/CHANGELOG.md (regras: DESIGN.md, secao 8).
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 # Classes descontinuadas: classe -> o que usar no lugar. Continuam funcionando por uma versao MENOR;
 # o teste falha se uma tela ainda as usa, e a classe sai do CSS na proxima versao MAIOR.
@@ -313,6 +313,18 @@ COMPONENTS = [
         ],
     ),
     Entry(
+        "estrela", "componente", "Estrela (favoritar)",
+        "Liga e desliga um favorito. O estado vem de aria-pressed: cheia (★) é favorito, vazia (☆) não.",
+        use=["Favoritar a partir da grade de jogos, da busca ou dos jogados recentemente."],
+        avoid=["Para outros liga/desliga: use Tag de filtro ou uma caixa de marcar.",
+               "Sem aria-label com o nome do jogo: o leitor de tela diria só 'estrela'."],
+        classes=["rb-star"],
+        examples=[Example("Desligada e ligada", """
+            <button type="button" class="rb-star" aria-pressed="false" aria-label="Favoritar Golden Sun">☆</button>
+            <button type="button" class="rb-star" aria-pressed="true" aria-label="Tirar Golden Sun dos favoritos">★</button>
+        """)],
+    ),
+    Entry(
         "carregando", "componente", "Barra de carregando",
         "Faixa no topo enquanto o app espera o servidor. Aparece só depois de 150 ms, para não piscar em cliques rápidos.",
         use=["Já está ligada em todas as páginas (base.html): o htmx a acende a cada clique ou envio."],
@@ -427,13 +439,56 @@ PATTERNS = [
         "Capa 4:3 (a tela do aparelho) + nome + sistema. O jogo é a estrela (princípio 4).",
         use=["Grade de jogos, resultados de busca."],
         avoid=["Tabelas de dados (saves, lote): use Tabela."],
-        classes=["rb-game-grid", "rb-game"], macro="game_tile",
-        examples=[Example("Com capa, sem capa e fora da lista", """
+        classes=["rb-game-grid", "rb-game", "rb-game-cell"], macro="game_tile",
+        examples=[
+            Example("Com uma ação sobre a capa ({% call %})", """
+                <div class="rb-game-grid">
+                  {% call p.game_tile({"system": "SFC", "display": "Pôr do sol", "favorite": true, "in_list": true}, "#jogo", "/static/demo-cover.png") %}
+                    <button type="button" class="rb-star" aria-pressed="true" aria-label="Tirar Pôr do sol dos favoritos">★</button>
+                  {% endcall %}
+                </div>
+            """),
+            Example("Com capa, sem capa e fora da lista", """
             <div class="rb-game-grid">
               {{ p.game_tile({"system": "SFC", "display": "Pôr do sol", "favorite": true, "in_list": true}, "#jogo", "/static/demo-cover.png") }}
               {{ p.game_tile({"system": "GBA", "display": "Golden Sun", "favorite": false, "in_list": true}, "#jogo") }}
               {{ p.game_tile({"system": "MD", "display": "Um nome bem comprido para ver a quebra de linha", "favorite": false, "in_list": false}, "#jogo") }}
             </div>
+        """),
+        ],
+    ),
+    Entry(
+        "lista-ordenavel", "padrao", "Lista ordenável",
+        "Lista em que a ordem importa (favoritos: o aparelho mostra nesta ordem). Mover com botões, não arrastando.",
+        use=["Favoritos do aparelho.", "Qualquer lista que o aparelho mostre na ordem do arquivo."],
+        avoid=["Listas em que a ordem não importa: use Tabela.",
+               "Arrastar e soltar como único jeito de mover: não funciona com teclado nem leitor de tela."],
+        classes=["rb-orderlist"],
+        examples=[Example("Dois itens", """
+            <ol class="rb-orderlist">
+              <li class="rb-orderlist__item">
+                <span class="rb-orderlist__pos">1</span>
+                <label class="rb-check"><input type="checkbox" aria-label="Selecionar Pôr do sol"></label>
+                <span class="rb-cover rb-cover--thumb"><span class="rb-cover__frame"><img src="/static/demo-cover.png" width="80" height="60" alt=""></span></span>
+                <div class="rb-orderlist__main"><a href="#lista-ordenavel">Pôr do sol</a><span><span class="rb-tag">Super Nintendo</span></span></div>
+                <div class="rb-orderlist__actions">
+                  <button class="rb-btn rb-btn--secondary rb-btn--sm" aria-label="Subir" disabled>↑</button>
+                  <button class="rb-btn rb-btn--secondary rb-btn--sm" aria-label="Descer">↓</button>
+                  <button class="rb-star" aria-pressed="true" aria-label="Tirar dos favoritos">★</button>
+                </div>
+              </li>
+              <li class="rb-orderlist__item">
+                <span class="rb-orderlist__pos">2</span>
+                <label class="rb-check"><input type="checkbox" aria-label="Selecionar Golden Sun"></label>
+                <span class="rb-cover rb-cover--thumb"><span class="rb-cover__frame"><span class="rb-cover__empty">—</span></span></span>
+                <div class="rb-orderlist__main"><a href="#lista-ordenavel">Golden Sun</a><span><span class="rb-tag">Game Boy Advance</span></span></div>
+                <div class="rb-orderlist__actions">
+                  <button class="rb-btn rb-btn--secondary rb-btn--sm" aria-label="Subir">↑</button>
+                  <button class="rb-btn rb-btn--secondary rb-btn--sm" aria-label="Descer" disabled>↓</button>
+                  <button class="rb-star" aria-pressed="true" aria-label="Tirar dos favoritos">★</button>
+                </div>
+              </li>
+            </ol>
         """)],
     ),
     Entry(

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "_patterns.html" as p %}
+{% import "_favorites.html" as fav %}
 {% block title %}Jogos · RetroBox{% endblock %}
 {% block content %}
 {% call p.page_header("Jogos", count ~ " jogo" ~ ('s' if count != 1 else '') ~ (" · página " ~ page ~ " de " ~ pages if pages > 1 else "") ~ ". Clique num jogo para editar, trocar a capa ou ver os saves.") %}
@@ -28,8 +29,10 @@
 {% if games %}
 <div class="rb-game-grid">
   {% for g in games %}
-    {{ p.game_tile(g, "/game/" ~ g.system ~ "/" ~ (g.filename | urlencode),
-                   ("/cover/" ~ g.system ~ "/" ~ (g.covers[0] | urlencode)) if g.covers else none) }}
+    {% call p.game_tile(g, "/game/" ~ g.system ~ "/" ~ (g.filename | urlencode),
+                        ("/cover/" ~ g.system ~ "/" ~ (g.covers[0] | urlencode)) if g.covers else none) %}
+      {{ fav.star(g.system ~ "/" ~ g.filename, g.favorite, g.display, "/games") }}
+    {% endcall %}
   {% endfor %}
 </div>
 {% elif q or f or system %}

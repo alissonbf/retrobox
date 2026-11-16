@@ -30,7 +30,9 @@ img { max-width: 100%; }
   color: var(--color-title); text-decoration: none;
 }
 .rb-brand:hover { color: var(--color-title); }
-.rb-topbar .rb-tabs { flex: 1; }
+/* menu sempre na propria linha, abaixo da marca e do tema; se nao couber, rola de lado (nunca quebra) */
+.rb-topbar .rb-tabs { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; }
+.rb-topbar .rb-tabs__item { white-space: nowrap; }
 .rb-topbar__theme { margin-left: auto; }
 .rb-main { max-width: var(--size-content); margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-7); }
 
@@ -57,7 +59,5 @@ img { max-width: 100%; }
   .rb-split { grid-template-columns: minmax(0, 1fr); }
   .rb-main { padding: var(--space-4) var(--space-3) var(--space-6); }
   .rb-topbar { padding: var(--space-3) var(--space-3) 0; }
-  /* celular: marca e tema na primeira linha; o menu vira uma faixa que rola de lado */
-  .rb-topbar .rb-tabs { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; }
-  .rb-topbar .rb-tabs__item { white-space: nowrap; }
+
 }

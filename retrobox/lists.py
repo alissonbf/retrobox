@@ -86,6 +86,21 @@ class TextFile:
             self.notes.append(note)
         return n
 
+    def move(self, pred: Callable[[str], bool], where: str, note: str = "ordem alterada") -> bool:
+        """Move a primeira linha que casa com `pred`: "up", "down", "top" ou "bottom"."""
+        i = next((n for n, ln in enumerate(self.lines) if pred(ln)), None)
+        if i is None:
+            return False
+        last = len(self.lines) - 1
+        j = {"up": max(i - 1, 0), "down": min(i + 1, last), "top": 0, "bottom": last}.get(where, i)
+        if j == i:
+            return False
+        self._ensure_eol()  # a ultima linha pode nao ter quebra; movida para o meio, grudaria na seguinte
+        self.lines.insert(j, self.lines.pop(i))
+        self.changed = True
+        self.notes.append(note)
+        return True
+
     def render(self) -> bytes:
         text = "".join(self.lines)
         if self.bom:

@@ -52,7 +52,8 @@ document.addEventListener('input', (ev) => {
 document.addEventListener('click', (ev) => {
   const name = ev.target.dataset && ev.target.dataset.checkAll;
   if (!name) return;
-  const boxes = [...ev.target.form.querySelectorAll(`input[type=checkbox][name="${name}"]`)];
+  // form.elements inclui caixas ligadas ao formulario pelo atributo form="..." (fora dele no HTML)
+  const boxes = [...ev.target.form.elements].filter((el) => el.type === 'checkbox' && el.name === name);
   const all = boxes.every((b) => b.checked);
   boxes.forEach((b) => { b.checked = !all; });
 });

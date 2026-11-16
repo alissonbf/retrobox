@@ -129,8 +129,10 @@
 {%- endmacro %}
 
 
-{#- Bloco de jogo. g: card.Game (system, filename, display, covers, favorite, in_list). -#}
+{#- Bloco de jogo. g: card.Game (system, filename, display, covers, favorite, in_list).
+    Com {% call %}, o conteudo vai para uma vaga sobre a capa (ex.: a estrela de favoritar). -#}
 {% macro game_tile(g, href, cover_url=none) -%}
+{% if caller %}<div class="rb-game-cell">{% endif %}
 <a class="rb-game" href="{{ href }}">
   <span class="rb-game__cover">
     {%- if cover_url %}<img loading="lazy" src="{{ cover_url }}" width="320" height="240" alt="">
@@ -142,6 +144,7 @@
     {% if not g.in_list %}<span class="rb-badge rb-badge--warning">fora da lista</span>{% endif %}
   </span>
 </a>
+{% if caller %}<div class="rb-game__actions">{{ caller() }}</div></div>{% endif %}
 {%- endmacro %}
 
 

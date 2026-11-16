@@ -74,6 +74,8 @@
  * a interface só aparece no nome, no sistema e, se houver, num aviso.
  * A capa tem a proporção da tela do aparelho (4:3, 320x240) e é ampliada sem borrar (pixelated).
  */
+.rb-game-cell { position: relative; }  /* bloco com acoes sobre a capa (slot do game_tile) */
+.rb-game__actions { position: absolute; top: var(--space-2); right: var(--space-2); }
 .rb-game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--space-5) var(--space-4); }
 .rb-game {
   display: flex; flex-direction: column; gap: var(--space-1);
@@ -98,6 +100,26 @@
 .rb-game__name { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); line-height: var(--font-leading-tight); overflow-wrap: anywhere; }
 .rb-game__star { color: var(--color-star); }
 .rb-game__meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+/* ===================================================================== lista ordenável
+ * Situação: uma lista em que a ORDEM importa (favoritos: o aparelho mostra nesta ordem).
+ * Anatomia: posição · seleção (opcional) · miniatura · conteúdo · ações (↑ ↓ topo, tirar).
+ * Botões, não arrastar: funciona com teclado, leitor de tela e dedo.
+ */
+.rb-orderlist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-border); }
+.rb-orderlist__item {
+  display: grid; grid-template-columns: 2.5rem auto auto minmax(0, 1fr) auto; align-items: center;
+  gap: var(--space-2) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border);
+}
+.rb-orderlist__pos { font: var(--font-size-display-sm) var(--font-label); color: var(--color-text-muted); text-align: right; }
+.rb-orderlist__main { min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.rb-orderlist__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); }
+.rb-orderlist__actions form { margin: 0; }
+@media (max-width: 600px) {
+  .rb-orderlist__item { grid-template-columns: 2rem auto minmax(0, 1fr); }
+  .rb-orderlist__item > .rb-cover { display: none; }
+  .rb-orderlist__actions { grid-column: 2 / -1; justify-content: flex-start; }
+}
 
 /* ===================================================================== estado vazio
  * Situação: uma lista sem nada (filtro sem resultado, lixeira vazia, sem saves).

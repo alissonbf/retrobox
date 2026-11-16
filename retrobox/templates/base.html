@@ -27,7 +27,7 @@
 <header class="rb-topbar">
   <a class="rb-brand" href="/games">RetroBox</a>
   <nav class="rb-tabs" aria-label="Menu principal">
-    {% for key, label, href in (("games", "Jogos", "/games"), ("add", "Adicionar", "/add"), ("media", "Mídia", "/media"),
+    {% for key, label, href in (("games", "Jogos", "/games"), ("favorites", "Favoritos", "/favorites"), ("add", "Adicionar", "/add"), ("media", "Mídia", "/media"),
                                 ("maintenance", "Manutenção", "/maintenance"), ("saves", "Saves", "/saves"), ("backup", "Backup", "/backup"),
                                 ("trash", "Lixeira", "/trash"), ("device", "Aparelho", "/device"), ("settings", "Cartão", "/settings")) %}
     <a class="rb-tabs__item" href="{{ href }}"{{ ' aria-current="page"'|safe if tab == key }}>{{ label }}</a>

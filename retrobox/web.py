@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -49,6 +50,8 @@ async def htmx_history(request: Request, call_next):
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 # {{ "SFC" | console }} -> "Super Nintendo": as telas mostram o console, nao o codigo da pasta
+# {{ "SFC/Jogo.zip" | dom_id }} -> id estavel e seguro para HTML (o htmx devolve o foco ao elemento de mesmo id)
+templates.env.filters["dom_id"] = lambda text: "i" + hashlib.sha1(str(text).encode("utf-8", "surrogateescape")).hexdigest()[:10]
 templates.env.filters["console"] = lambda code: SYSTEMS[code].label if code in SYSTEMS else code
 
 
@@ -67,7 +70,16 @@ def fmt_date(stamp: str) -> str:
         return stamp
 
 
-templates.env.globals.update(fmt_size=fmt_size, fmt_date=fmt_date, asset_v=int(datetime.now().timestamp()))
+class _AssetVersion:
+    """?v= dos arquivos estaticos: a data do mais recente. Muda quando um CSS/JS muda (o servidor
+    nao reinicia por isso), entao o navegador nunca fica com uma versao velha guardada."""
+
+    def __str__(self) -> str:
+        static = Path(__file__).parent / "static"
+        return str(max(p.stat().st_mtime_ns for p in static.rglob("*") if p.is_file()) // 1_000_000_000)
+
+
+templates.env.globals.update(fmt_size=fmt_size, fmt_date=fmt_date, asset_v=_AssetVersion())
 
 
 # ------------------------------------------------------------------ configuracao
@@ -385,6 +397,101 @@ def saves_delete(request: Request, rel: list[str] = Form([]), confirm: str | Non
         })
     card.apply(plan, BACKUPS, TRASH)
     return _done(request, plan, "Excluído", [("Voltar aos saves", "/saves"), ("Lixeira", "/trash")], tab="saves")
+
+
+# ------------------------------------------------------------------ favoritos
+# Gravam na hora (com copia de seguranca em data/backups), como o botao Favoritar da pagina do jogo:
+# mudar um favorito e pequeno e se desfaz com outro clique. Tirar varios de uma vez passa pela previa.
+SEARCH_LIMIT = 40
+
+
+def _local(path: str, default: str) -> str:
+    """So aceita caminho deste app para voltar depois de gravar (nunca um endereco de fora)."""
+    return path if path.startswith("/") and not path.startswith("//") else default
+
+
+def _game_by_rel(card: Card, rel: str) -> Game | None:
+    if rel.count("/") != 1:
+        return None
+    system, filename = rel.split("/")
+    return card.game(system, filename)
+
+
+@app.get("/favorites", response_class=HTMLResponse)
+def favorites_page(request: Request, q: str = ""):
+    card = ready_card()
+    favs = card.favorites()
+    fav_rels = {e.rel for e in favs}
+    results = []
+    needle = q.strip().lower()
+    if needle:
+        for system in SYSTEMS:
+            for g in card.library(system):
+                if needle in g.display.lower() or needle in g.filename.lower():
+                    results.append(g)
+        results.sort(key=lambda g: g.display.lower())
+    back = "/favorites" + (f"?q={quote(q)}" if q else "")
+    return page(request, "favorites.html", {
+        "tab": "favorites", "favs": favs, "fav_rels": fav_rels, "broken": sum(1 for e in favs if e.game is None),
+        "recent": card.recent()[:24], "results": results[:SEARCH_LIMIT], "more": len(results) > SEARCH_LIMIT,
+        "q": q, "back": back,
+    })
+
+
+@app.post("/favorites/toggle", response_class=HTMLResponse)
+def favorites_toggle(request: Request, rel: str = Form(...), on: str = Form("1"), back: str = Form("/favorites")):
+    card = ready_card()
+    game = _game_by_rel(card, rel)
+    if game:
+        plan = card.plan_favorite(game, on == "1")
+    elif on == "1":
+        raise HTTPException(404, "Jogo não encontrado no cartão.")
+    else:
+        plan = card.plan_favorites_remove([rel])  # favorito de um jogo que ja nao esta no cartao
+    if plan.changes:
+        card.apply(plan, BACKUPS, TRASH)
+    if request.headers.get("x-fragment"):  # estrela isolada (grade de jogos): devolve so a estrela nova
+        return page(request, "_fav_star.html", {"rel": rel, "on": on == "1", "name": game.display if game else rel,
+                                                "back": back})
+    return RedirectResponse(_local(back, "/favorites"), status_code=303)
+
+
+@app.post("/favorites/move")
+def favorites_move(rel: str = Form(...), where: str = Form(...), back: str = Form("/favorites")):
+    if where not in ("up", "down", "top", "bottom"):
+        raise HTTPException(400, "Movimento inválido.")
+    card = ready_card()
+    plan = card.plan_favorite_move(rel, where)
+    if plan.changes:
+        card.apply(plan, BACKUPS, TRASH)
+    return RedirectResponse(_local(back, "/favorites"), status_code=303)
+
+
+@app.post("/favorites/remove", response_class=HTMLResponse)
+def favorites_remove(request: Request, rel: list[str] = Form([]), confirm: str | None = Form(None)):
+    card = ready_card()
+    if not rel:
+        raise HTTPException(400, "Nenhum favorito selecionado.")
+    plan = card.plan_favorites_remove(rel)
+    if not confirm:
+        return page(request, "confirm.html", {
+            "tab": "favorites", "plan": plan, "title": f"Tirar {len(rel)} jogo(s) dos favoritos",
+            "action": "/favorites/remove", "back": "/favorites", "hidden": {}, "hidden_multi": {"rel": rel},
+            "button": "Tirar dos favoritos", "danger": False, "preview": None,
+        })
+    card.apply(plan, BACKUPS, TRASH)
+    return _done(request, plan, "Favoritos atualizados", [("Voltar aos favoritos", "/favorites")], tab="favorites")
+
+
+@app.post("/favorites/clean", response_class=HTMLResponse)
+def favorites_clean(request: Request, confirm: str | None = Form(None)):
+    card = ready_card()
+    plan = card.plan_favorites_clean()
+    if not confirm:
+        return _confirm(request, plan, "Limpar favoritos quebrados", "/favorites/clean", "/favorites", {},
+                        "Limpar", tab="favorites")
+    card.apply(plan, BACKUPS, TRASH)
+    return _done(request, plan, "Favoritos limpos", [("Voltar aos favoritos", "/favorites")], tab="favorites")
 
 
 # ------------------------------------------------------------------ backup
