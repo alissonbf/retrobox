@@ -1,11 +1,12 @@
-"""Regras do design system conferidas no CSS dos componentes (static/components.css)."""
+"""Regras do design system conferidas no CSS dos componentes e padroes (static/components.css, patterns.css)."""
 
 import re
 from pathlib import Path
 
 from retrobox import designtokens as dt
 
-CSS = (Path(dt.__file__).parent / "static" / "components.css").read_text("utf-8")
+STATIC = Path(dt.__file__).parent / "static"
+CSS = "\n".join((STATIC / f).read_text("utf-8") for f in ("components.css", "patterns.css"))
 BODY = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)  # sem comentarios
 DECLS = re.findall(r"([a-z-]+)\s*:\s*([^;{}]+);", BODY)
 PALETTES = set(dt.load()["primitive"]["color"])
@@ -64,7 +65,7 @@ def test_semantic_tokens_used_exist():
 
 
 def test_every_interactive_component_has_focus_style():
-    for cls in ("rb-btn", "rb-input", "rb-tag", "rb-tabs__item", "rb-pagination__item"):
+    for cls in ("rb-btn", "rb-input", "rb-tag", "rb-tabs__item", "rb-pagination__item", "rb-game", "rb-page-header__back"):
         assert re.search(rf"\.{cls}[^{{]*:focus-visible", BODY), f"{cls} sem estilo de foco"
 
 

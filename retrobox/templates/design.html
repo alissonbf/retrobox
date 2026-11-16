@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_patterns.html" as p %}
 {% block title %}Design · RetroBox{% endblock %}
 {% block head %}
 <!-- Fontes pixeladas pelo Google Fonts enquanto nao decidimos servi-las pelo app (funcionar offline). -->
@@ -53,13 +54,14 @@
 {% block content %}
 <div class="ds">
 <section class="card">
-  <h2>Design system · Etapas 2 e 3: tokens e componentes</h2>
+  <h2>Design system · Etapas 2 a 4: tokens, componentes e padrões</h2>
   <p class="lead">Direção escolhida: <strong>B · Fliperama noturno</strong>. Tudo nesta página é gerado a partir de
     <code>retrobox/design/tokens.json</code>, a mesma fonte que gera <code>static/tokens.css</code>.</p>
   <ol>
     <li><strong>Primitivos</strong>: o que existe (a paleta, a escala). Nunca usados direto nos componentes.</li>
     <li><strong>Semânticos</strong>: para que serve (<code>color-action</code>, <code>color-danger</code>). Mudam por tema.</li>
     <li><strong>Componentes</strong> só leem semânticos (<code>static/components.css</code>). Trocar tema = trocar valores, não componentes.</li>
+    <li><strong>Padrões</strong> juntam componentes para resolver uma situação do app (<code>templates/_patterns.html</code> + <code>static/patterns.css</code>).</li>
   </ol>
 </section>
 
@@ -69,12 +71,12 @@
     <strong>variantes</strong> (para que serve cada versão) e <strong>estados</strong> (como reage). Classes com prefixo
     <code>rb-</code> para conviver com o CSS antigo até a migração (etapa 6). Teste o teclado: aperte Tab e veja o foco.</p>
   <div class="theme-switch" role="group" aria-label="Tema da vitrine">
-    <span class="muted small">Tema da vitrine:</span>
+    <span class="muted small">Tema das vitrines:</span>
     <button type="button" class="rb-tag" aria-pressed="true" data-set-theme="">Sistema</button>
     <button type="button" class="rb-tag" aria-pressed="false" data-set-theme="light">Claro</button>
     <button type="button" class="rb-tag" aria-pressed="false" data-set-theme="dark">Escuro</button>
   </div>
-  <div class="showcase" id="showcase">
+  <div class="showcase" id="showcase" data-showcase>
 
     <h3>Botão</h3>
     <p class="why">Uma ação por tela é a <strong>primária</strong>. <strong>Secundária</strong> para alternativas, <strong>fantasma</strong>
@@ -198,11 +200,78 @@
 <script>
   // [data-theme] num elemento troca o tema só daquele trecho: prova de que os componentes leem só tokens.
   document.querySelectorAll("[data-set-theme]").forEach(b => b.addEventListener("click", () => {
-    const sc = document.getElementById("showcase");
-    if (b.dataset.setTheme) sc.dataset.theme = b.dataset.setTheme; else delete sc.dataset.theme;
+    document.querySelectorAll("[data-showcase]").forEach(sc => {
+      if (b.dataset.setTheme) sc.dataset.theme = b.dataset.setTheme; else delete sc.dataset.theme;
+    });
     document.querySelectorAll("[data-set-theme]").forEach(o => o.setAttribute("aria-pressed", String(o === b)));
   }));
 </script>
+
+<section class="card">
+  <h2>Padrões</h2>
+  <p class="lead">Um componente é uma peça; um <strong>padrão</strong> é a receita para uma situação que se repete, com estrutura,
+    comportamento e <em>texto</em>. Cada padrão é uma macro Jinja: a tela chama <code>{{ '{{' }} p.empty_state(...) {{ '}}' }}</code>
+    em vez de copiar HTML, então todas ficam iguais.</p>
+  <div class="showcase" data-showcase>
+
+    <h3>Cabeçalho de página</h3>
+    <p class="why">Onde estou, o que dá para fazer aqui. Título curto em fonte pixel; a ação principal da tela fica à direita; a linha de apoio dá contexto.</p>
+    {% call p.page_header("Jogos", "12.903 jogos em 12 sistemas. Clique num jogo para editar, trocar a capa ou ver os saves.") %}
+      <a class="rb-btn" href="#">Adicionar jogo</a>
+    {% endcall %}
+    {{ p.page_header("Editar jogo", back="#") }}
+
+    <h3>O que vai mudar</h3>
+    <p class="why">Princípio 1: mostrar antes de mudar. O selo <em>Prévia</em> e a frase "nada foi gravado ainda" deixam claro que é só uma simulação.
+      Erros bloqueiam (sem botão de aplicar); avisos só pedem atenção. Cada linha diz o tipo com símbolo e palavra, nunca só com cor.</p>
+    {% set demo_plan = {
+      "errors": [],
+      "warnings": ["Esta ROM é uma tradução; o aparelho pode não reconhecer o cabeçalho."],
+      "changes": [
+        {"action": "criar", "rel": "SFC/Chrono Trigger (PT-BR).zip", "desc": "ROM nova (2,1 MB)"},
+        {"action": "criar", "rel": "SFC/images/Chrono Trigger (PT-BR).png", "desc": "capa 320×240"},
+        {"action": "editar", "rel": "SFC/filelist.csv", "desc": "+1 linha"},
+        {"action": "editar", "rel": "cubegm/allfiles.lst", "desc": "+1 linha"},
+        {"action": "substituir", "rel": "cubegm/saves/Chrono Trigger (PT-BR).sav", "desc": "save enviado"},
+      ]} %}
+    <form onsubmit="return false">
+      {{ p.changes(demo_plan) }}
+      {{ p.actions("Aplicar no cartão", "#") }}
+    </form>
+    <p class="why" style="margin-top: var(--space-5)">Com erro: a lista vira explicação e não há botão de aplicar.</p>
+    {{ p.changes({"errors": ["O arquivo não é uma ROM de Game Boy Advance (cabeçalho inválido)."], "warnings": [], "changes": []}) }}
+
+    <h3>Confirmação destrutiva</h3>
+    <p class="why">Princípio 2: o destrutivo exige intenção. Diz o que some e se dá para voltar atrás; o botão é de perigo e o foco começa em
+      "Cancelar". Quando não há volta (apagar da lixeira), uma caixa obrigatória "Entendo…" — sem ela o navegador não envia o formulário.</p>
+    <div class="cols">
+      <form onsubmit="return false">
+        {{ p.danger_notice("Excluir 3 jogos e 2 saves") }}
+        {{ p.actions("Mandar para a lixeira", "#", danger=true) }}
+      </form>
+      <form onsubmit="alert('Enviado'); return false">
+        {{ p.danger_notice("Apagar de vez 1 item da lixeira", reversible=false) }}
+        {{ p.actions("Apagar de vez", "#", danger=true, irreversible=true) }}
+      </form>
+    </div>
+
+    <h3>Jogo</h3>
+    <p class="why">Princípio 4: o jogo é a estrela. A capa (4:3, a tela do aparelho) ocupa o bloco; a interface se resume a nome, sistema e, se preciso, um aviso.
+      Sem capa, um espaço do mesmo tamanho para a grade não pular.</p>
+    <div class="rb-game-grid">
+      {{ p.game_tile({"system": "SFC", "display": "Chrono Trigger", "favorite": true, "in_list": true}, "#", "/static/demo-cover.png") }}
+      {{ p.game_tile({"system": "GBA", "display": "Golden Sun", "favorite": false, "in_list": true}, "#") }}
+      {{ p.game_tile({"system": "MD", "display": "Streets of Rage 2 (um nome bem comprido para ver a quebra)", "favorite": false, "in_list": false}, "#") }}
+    </div>
+
+    <h3>Estado vazio</h3>
+    <p class="why">Nunca só "Nenhum resultado". Diz o que falta, o que isso significa e, se houver, o próximo passo.</p>
+    <div class="cols">
+      {{ p.empty_state("Nenhum jogo", "Nenhum jogo combina com este filtro. Tente outro sistema ou limpe a busca.", "#", "Limpar filtro") }}
+      {{ p.empty_state("Lixeira vazia", "Tudo o que você excluir pelo app fica aqui até ser restaurado ou apagado de vez.") }}
+    </div>
+  </div>
+</section>
 
 <section class="card">
   <h2>Os dois temas lado a lado</h2>

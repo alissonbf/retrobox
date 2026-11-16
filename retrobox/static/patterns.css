@@ -1,0 +1,120 @@
+/* Padrões do design system do RetroBox (etapa 4).
+ *
+ * Um padrão resolve uma SITUAÇÃO que se repete no app, juntando componentes (botão, badge, alerta...).
+ * Este arquivo só cuida do layout entre as peças; cor e forma vêm dos componentes e tokens.
+ * A estrutura HTML de cada padrão fica em templates/_patterns.html (macros Jinja): use a macro, não copie o HTML.
+ *
+ * Mesmas regras de components.css (tests/test_components.py). Até a migração (etapa 6), o style.css antigo
+ * ainda estiliza elementos (header, h1, h2, label...), então os padrões declaram margem e fonte explicitamente.
+ */
+
+/* ===================================================================== cabeçalho de página
+ * Situação: toda tela começa dizendo onde você está e o que dá para fazer ali.
+ * Anatomia: voltar (opcional) · título curto (fonte pixel) · ações (à direita) · linha de apoio.
+ */
+.rb-page-header {
+  max-width: none; margin: 0 0 var(--space-5); padding: 0;
+  display: flex; flex-direction: column; gap: var(--space-2);
+}
+.rb-page-header__back { align-self: flex-start; font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.rb-page-header__back:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.rb-page-header__main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.rb-page-header__title {
+  margin: 0; letter-spacing: 0;
+  font: var(--font-size-display-lg) / 1.4 var(--font-display);
+  color: var(--color-title);
+}
+.rb-page-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.rb-page-header__lead { margin: 0; max-width: 70ch; font-size: var(--font-size-md); color: var(--color-text-muted); }
+
+/* ===================================================================== "O que vai mudar" (prévia)
+ * Situação: antes de gravar qualquer coisa no cartão (princípio 1: mostrar antes de mudar).
+ * Anatomia: selo PRÉVIA + título + contagem · erros (bloqueiam) · avisos · resumo por tipo · lista · ações.
+ * Cada linha: tipo da mudança (símbolo + palavra, nunca só cor) · caminho no cartão · explicação.
+ */
+.rb-changes { display: flex; flex-direction: column; gap: var(--space-3); }
+.rb-changes__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.rb-changes__title { margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-bold); color: var(--color-text); }
+.rb-changes__count { font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.rb-changes__summary { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.rb-changes__list {
+  list-style: none; margin: 0; padding: 0;
+  max-height: 420px; overflow: auto;
+  background: var(--color-surface-sunken); border: 1px solid var(--color-border);
+}
+.rb-change {
+  display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--space-1) var(--space-3);
+  align-items: baseline; padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.rb-change:last-child { border-bottom: 0; }
+.rb-change__kind { justify-self: start; }
+.rb-change__path { font: var(--font-size-sm) var(--font-mono); color: var(--color-text); overflow-wrap: anywhere; }
+.rb-change__desc { grid-column: 2; font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.rb-changes__more { margin: 0; font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.rb-alert__list { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
+@media (max-width: 520px) {
+  .rb-change { grid-template-columns: minmax(0, 1fr); }
+  .rb-change__desc { grid-column: 1; }
+}
+
+/* ===================================================================== barra de ações
+ * Situação: o fim de um formulário ou de uma prévia. A ação vem primeiro; "Cancelar" é fantasma.
+ * Destrutivo irreversível: uma caixa "Entendo..." obrigatória (required) antes do botão de perigo.
+ */
+.rb-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3);
+  margin: var(--space-4) 0 0; padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+.rb-actions__ack { flex-basis: 100%; }
+
+/* ===================================================================== jogo (capa + nome)
+ * Situação: listas de jogos. Princípio 4: o jogo é a estrela — a capa ocupa o bloco inteiro,
+ * a interface só aparece no nome, no sistema e, se houver, num aviso.
+ * A capa tem a proporção da tela do aparelho (4:3, 320x240) e é ampliada sem borrar (pixelated).
+ */
+.rb-game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: var(--space-5) var(--space-4); }
+.rb-game {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  color: var(--color-text); text-decoration: none;
+}
+.rb-game__cover {
+  display: block; aspect-ratio: 4 / 3; overflow: hidden;
+  background: var(--color-media-bg);
+  box-shadow: var(--frame);
+  margin: var(--pixel) var(--pixel) var(--space-2);
+  transition: transform var(--duration-fast), box-shadow var(--duration-fast);
+}
+.rb-game__cover img { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.rb-game__nocover {
+  display: flex; align-items: center; justify-content: center; height: 100%;
+  font: var(--font-size-display-sm) var(--font-label); text-transform: uppercase;
+  color: var(--color-text-muted); background: var(--color-surface-sunken);
+}
+.rb-game:hover .rb-game__cover { transform: translate(calc(-1 * var(--pixel) / 2), calc(-1 * var(--pixel) / 2)); box-shadow: var(--frame), var(--shadow-hard); }
+.rb-game:focus-visible { outline: none; }
+.rb-game:focus-visible .rb-game__cover { box-shadow: var(--frame), 0 0 0 calc(var(--pixel) * 2) var(--color-focus); }
+.rb-game__name { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); line-height: var(--font-leading-tight); overflow-wrap: anywhere; }
+.rb-game__star { color: var(--color-star); }
+.rb-game__meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+/* ===================================================================== estado vazio
+ * Situação: uma lista sem nada (filtro sem resultado, lixeira vazia, sem saves).
+ * Anatomia: desenho pixel · o que falta · por quê / o que significa · próximo passo (opcional).
+ */
+.rb-empty {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+  padding: var(--space-7) var(--space-4); text-align: center;
+  color: var(--color-text-muted);
+  border: 2px dashed var(--color-border);
+}
+.rb-empty__art { width: 48px; height: 48px; color: var(--color-border-strong); image-rendering: pixelated; }
+.rb-empty__title { margin: 0; font: var(--font-size-display-sm) / 1.6 var(--font-display); color: var(--color-text); text-transform: uppercase; }
+.rb-empty__text { margin: 0; max-width: 46ch; font-size: var(--font-size-md); }
+.rb-empty .rb-btn { margin-top: var(--space-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-game__cover { transition: none; }
+  .rb-game:hover .rb-game__cover { transform: none; }
+}

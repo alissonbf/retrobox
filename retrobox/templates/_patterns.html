@@ -1,0 +1,119 @@
+{#- Padrões do design system (etapa 4). Estilo em static/patterns.css.
+    Uso:  {% import "_patterns.html" as p %}  e depois  {{ p.empty_state(...) }}
+    Uma macro garante que todas as telas montem o padrão com a mesma estrutura (e a mesma acessibilidade). -#}
+
+{#- Tipos de mudança do Plan (card.py) -> (variante do badge, símbolo, rótulo).
+    Símbolo + palavra: a cor nunca é a única pista. -#}
+{% set CHANGE_KINDS = {
+  "criar":      ("success", "+", "criar"),
+  "substituir": ("warning", "~", "substituir"),
+  "editar":     ("info",    "✎", "editar"),
+  "renomear":   ("info",    "→", "renomear"),
+  "excluir":    ("danger",  "−", "excluir"),
+} %}
+
+
+{#- Cabeçalho de página. Ações opcionais via {% call %}:
+    {% call p.page_header("Jogos", "12.900 jogos no cartão") %}<a class="rb-btn" href="/add">Adicionar</a>{% endcall %} -#}
+{% macro page_header(title, lead=none, back=none) -%}
+<header class="rb-page-header">
+  {% if back %}<a class="rb-page-header__back" href="{{ back }}">← Voltar</a>{% endif %}
+  <div class="rb-page-header__main">
+    <h1 class="rb-page-header__title">{{ title }}</h1>
+    {% if caller %}<div class="rb-page-header__actions">{{ caller() }}</div>{% endif %}
+  </div>
+  {% if lead %}<p class="rb-page-header__lead">{{ lead }}</p>{% endif %}
+</header>
+{%- endmacro %}
+
+
+{#- "O que vai mudar": a prévia de um Plan (changes, errors, warnings). Não grava nada. -#}
+{% macro changes(plan, limit=300, title="O que vai mudar") -%}
+<div class="rb-changes">
+  <div class="rb-changes__head">
+    <span class="rb-badge rb-badge--info">Prévia</span>
+    <h2 class="rb-changes__title">{{ title }}</h2>
+    <span class="rb-changes__count">
+      {%- if plan.changes %}{{ plan.changes|length }} mudança{{ 's' if plan.changes|length != 1 }} · nada foi gravado ainda
+      {%- else %}nenhuma mudança{% endif -%}
+    </span>
+  </div>
+  {% if plan.errors %}
+  <div class="rb-alert rb-alert--danger" role="alert"><strong class="rb-alert__title">Não dá para aplicar</strong>
+    <ul class="rb-alert__list">{% for e in plan.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  {% if plan.warnings %}
+  <div class="rb-alert rb-alert--warning"><strong class="rb-alert__title">Confira antes</strong>
+    <ul class="rb-alert__list">{% for w in plan.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  {% if plan.changes %}
+  <div class="rb-changes__summary" aria-label="Resumo">
+    {% for action, group in plan.changes|groupby("action") %}
+      {% set k = CHANGE_KINDS.get(action, ("info", "•", action)) %}
+      <span class="rb-badge rb-badge--{{ k[0] }}">{{ k[1] }} {{ group|length }} {{ k[2] }}</span>
+    {% endfor %}
+  </div>
+  <ol class="rb-changes__list">
+    {% for ch in plan.changes[:limit] %}
+      {% set k = CHANGE_KINDS.get(ch.action, ("info", "•", ch.action)) %}
+      <li class="rb-change">
+        <span class="rb-change__kind rb-badge rb-badge--{{ k[0] }}">{{ k[1] }} {{ k[2] }}</span>
+        <code class="rb-change__path">{{ ch.rel }}</code>
+        {% if ch.desc %}<span class="rb-change__desc">{{ ch.desc }}</span>{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+  {% if plan.changes|length > limit %}<p class="rb-changes__more">… e mais {{ plan.changes|length - limit }} mudanças.</p>{% endif %}
+  {% endif %}
+</div>
+{%- endmacro %}
+
+
+{#- Aviso de ação destrutiva: diz o que some e se dá para voltar atrás. -#}
+{% macro danger_notice(what, reversible=true) -%}
+<div class="rb-alert rb-alert--danger">
+  <strong class="rb-alert__title">{{ what }}</strong>
+  {%- if reversible %}Vai para a Lixeira do RetroBox: dá para restaurar depois.
+  {%- else %}Não passa pela Lixeira. Não dá para desfazer.{% endif %}
+</div>
+{%- endmacro %}
+
+
+{#- Barra de ações no fim de um <form>. danger=true pinta o botão de perigo e põe o foco em "Cancelar";
+    irreversible=true exige marcar "Entendo..." (required: o navegador bloqueia o envio sem JS). -#}
+{% macro actions(button, back, danger=false, irreversible=false) -%}
+<div class="rb-actions">
+  {% if irreversible %}<label class="rb-check rb-actions__ack"><input type="checkbox" required> Entendo que isto não pode ser desfeito</label>{% endif %}
+  <button type="submit" class="rb-btn{{ ' rb-btn--danger' if danger }}">{{ button }}</button>
+  <a class="rb-btn rb-btn--ghost" href="{{ back }}"{{ ' autofocus' if danger }}>Cancelar</a>
+</div>
+{%- endmacro %}
+
+
+{#- Bloco de jogo. g: card.Game (system, filename, display, covers, favorite, in_list). -#}
+{% macro game_tile(g, href, cover_url=none) -%}
+<a class="rb-game" href="{{ href }}">
+  <span class="rb-game__cover">
+    {%- if cover_url %}<img loading="lazy" src="{{ cover_url }}" width="320" height="240" alt="">
+    {%- else %}<span class="rb-game__nocover">sem capa</span>{% endif -%}
+  </span>
+  <span class="rb-game__name">{% if g.favorite %}<span class="rb-game__star" aria-label="Favorito">★</span> {% endif %}{{ g.display }}</span>
+  <span class="rb-game__meta">
+    <span class="rb-tag">{{ g.system }}</span>
+    {% if not g.in_list %}<span class="rb-badge rb-badge--warning">fora da lista</span>{% endif %}
+  </span>
+</a>
+{%- endmacro %}
+
+
+{#- Estado vazio: o que falta + o que significa + próximo passo (opcional). -#}
+{% macro empty_state(title, text, href=none, label=none) -%}
+<div class="rb-empty">
+  <svg class="rb-empty__art" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">
+    <path d="M2 1h8v1H2zM1 2h1v9H1zM10 2h1v9h-1zM2 10h8v1H2zM3 3h6v1H3zM3 4h1v3H3zM8 4h1v3H8zM3 7h6v1H3zM4 9h1v1H4zM7 9h1v1H7z"/>
+  </svg>
+  <p class="rb-empty__title">{{ title }}</p>
+  <p class="rb-empty__text">{{ text }}</p>
+  {% if href %}<a class="rb-btn rb-btn--secondary" href="{{ href }}">{{ label }}</a>{% endif %}
+</div>
+{%- endmacro %}

@@ -42,6 +42,8 @@ Elementos retrô comuns às três: fonte pixelada só em títulos e selos, borda
 - 32 valores diferentes de espaçamento, 8 tamanhos de fonte, 5 raios de borda, cores fixas fora das variáveis.
 - `.tag` e `.badge` com papéis sobrepostos; a tabela `.batch` reaproveitada para saves e mídia.
 - Nenhum estilo de foco para teclado; contraste nunca medido.
+- Lixeira: "Apagar de vez" (irreversível) usa botão fantasma — fere o princípio 2; deve usar o padrão de confirmação destrutiva.
+- Estados vazios só dizem "Nenhum … encontrado", sem explicar nem sugerir o próximo passo.
 - **Seletores de elemento vazando**: `header { ... }` e `h2 { ... }` estilizam qualquer `<header>`/`<h2>` da
   página, não só os do app. Encontrado ao montar a página `/design`: o cabeçalho das maquetes herdou largura
   e margens do topo do app. Regra para o sistema: estilos de layout só por classe, nunca por elemento.
@@ -95,3 +97,32 @@ Regras (conferidas por `tests/test_components.py`):
 - Espaço só pela escala (até 3 px tolerado para ajuste fino); tamanho de fonte só pela escala.
 - **Badge ≠ Tag**: badge é *estado* (não clica, fonte pixel, cor de status); tag é *categoria* (neutra, pode filtrar).
 - Uma ação primária por tela; perigo só para destruir; fantasma para cancelar/voltar.
+
+## 5. Padrões
+
+Um **padrão** é a receita para uma situação que se repete: junta componentes e define estrutura, comportamento e texto.
+Estrutura em `retrobox/templates/_patterns.html` (macros Jinja), layout em `retrobox/static/patterns.css`.
+Use a macro; não copie o HTML.
+
+```jinja
+{% import "_patterns.html" as p %}
+{% call p.page_header("Jogos", "12.903 jogos no cartão.") %}<a class="rb-btn" href="/add">Adicionar jogo</a>{% endcall %}
+{{ p.changes(plan) }}
+{{ p.actions("Mandar para a lixeira", back, danger=true) }}
+```
+
+| Padrão | Macro | Situação e regras |
+|---|---|---|
+| Cabeçalho de página | `page_header(title, lead, back)` + `{% call %}` para ações | Toda tela. Título curto (fonte pixel), uma ação principal à direita. |
+| O que vai mudar | `changes(plan, limit=300)` | Antes de gravar no cartão. Selo **Prévia** + "nada foi gravado ainda"; erros bloqueiam; resumo por tipo; cada linha com símbolo + palavra (`+ criar`, `~ substituir`, `✎ editar`, `→ renomear`, `− excluir`). |
+| Barra de ações | `actions(button, back, danger, irreversible)` | Fim de formulário/prévia. Ação primeiro, "Cancelar" fantasma. |
+| Confirmação destrutiva | `danger_notice(what, reversible)` + `actions(..., danger=true)` | Diz o que some e se volta. Botão de perigo; foco inicial em "Cancelar". Irreversível: caixa "Entendo…" obrigatória. |
+| Jogo | `game_tile(game, href, cover_url)` em `rb-game-grid` | Listas de jogos. Capa 4:3 manda; nome, tag do sistema, aviso só se houver. Sem capa: espaço do mesmo tamanho. |
+| Estado vazio | `empty_state(title, text, href, label)` | Lista sem nada. O que falta + o que significa + próximo passo. |
+
+Texto (voz do app):
+- Diga o que acontece com os arquivos do usuário em palavras concretas ("vai para a Lixeira", "nada foi gravado ainda").
+- Botões dizem a ação com verbo ("Mandar para a lixeira"), nunca "OK" ou "Confirmar".
+- Erro explica o problema e, se der, como resolver.
+
+Testes: `tests/test_patterns.py` (comportamento das macros) e `tests/test_components.py` (regras de CSS valem para os padrões).

@@ -80,7 +80,7 @@
  * Estados: normal, foco, inválido (aria-invalid), desabilitado.
  */
 .rb-field { display: flex; flex-direction: column; gap: var(--space-1); margin: 0 0 var(--space-4); }
-.rb-field__label { font-weight: var(--font-weight-medium); font-size: var(--font-size-sm); color: var(--color-text); }
+.rb-field__label { display: block; margin: 0; font-weight: var(--font-weight-medium); font-size: var(--font-size-sm); color: var(--color-text); }
 .rb-field__hint { font-size: var(--font-size-xs); color: var(--color-text-muted); }
 .rb-field__error { font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); color: var(--color-danger); }
 .rb-field__error::before { content: "✕ "; }
@@ -105,7 +105,7 @@
 .rb-input:disabled, .rb-select:disabled, .rb-textarea:disabled {
   background: var(--color-surface-sunken); color: var(--color-text-muted); cursor: not-allowed;
 }
-.rb-check { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; font-size: var(--font-size-md); }
+.rb-check { display: inline-flex; margin: 0; font-weight: var(--font-weight-regular); align-items: center; gap: var(--space-2); cursor: pointer; font-size: var(--font-size-md); }
 .rb-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-action); }
 .rb-check input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 
