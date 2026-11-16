@@ -27,4 +27,4 @@ build-backend = "setuptools.build_meta"
 include = ["retrobox*"]
 
 [tool.setuptools.package-data]
-retrobox = ["templates/*.html", "static/*"]
+retrobox = ["templates/*.html", "static/*", "design/*.json"]

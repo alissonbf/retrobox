@@ -586,29 +586,31 @@ async def device_save(request: Request):
 
 
 # ------------------------------------------------------------------ design system
-DIRECTIONS = [
-    ("a", "LCD de bolso", "Verdes de tela de LCD monocromática de portátil antigo. Calmo e nostálgico; "
-                          "o desafio é diferenciar status (verde de sucesso num app todo verde)."),
-    ("b", "Fliperama noturno", "Índigo com neon magenta e ciano, como gabinetes de arcade. Energético; "
-                               "o desafio é não cansar a vista em telas longas."),
-    ("c", "Console de sala", "Plástico creme, vermelho de detalhe e botões roxos dos consoles de mesa. "
-                             "Acolhedor e legível; o desafio é o tema escuro não perder a identidade."),
-]
-
-
 @app.get("/design", response_class=HTMLResponse)
 def design_page(request: Request):
-    sample = {"name": "Super Mario World (USA)", "cover": None, "count": 0}
-    card = current_card()
-    if card and not card.problems():
-        summary = card.summary()
-        sample["count"] = sum(summary.values())
-        for s in ("SFC", "GBA", "FC", "MD"):
-            g = next((g for g in card.library(s) if g.covers), None)
-            if g:
-                sample.update(name=g.display, cover=f"/cover/{g.system}/{quote(g.covers[0])}")
-                break
-    return page(request, "design.html", {"tab": "design", "directions": DIRECTIONS, "sample": sample})
+    from . import designtokens as dt
+    t = dt.load()
+    prims = dt.primitives(t)
+    palettes = [(name, list(shades.items()) if isinstance(shades, dict) else [("", shades)])
+                for name, shades in t["primitive"]["color"].items()]
+    semantic_rows = []
+    for name, light in t["semantic"]["light"].items():
+        if not name.startswith("color-"):
+            continue
+        dark = t["semantic"]["dark"][name]
+        semantic_rows.append((name, {"ref": light.strip("{}"), "hex": dt.resolve(light, prims)},
+                              {"ref": dark.strip("{}"), "hex": dt.resolve(dark, prims)}))
+    report = dt.contrast_report(t)
+    by = {}
+    for r in report:
+        by.setdefault((r["fg"], r["bg"]), {"fg": r["fg"], "bg": r["bg"], "min": r["min"]})[r["theme"]] = r
+    # valores resolvidos por tema, para os paineis "claro" e "escuro" lado a lado
+    semantic_inline = {th: {k: dt.resolve(v, prims) for k, v in t["semantic"][th].items()} for th in ("light", "dark")}
+    return page(request, "design.html", {
+        "tab": "design", "palettes": palettes, "semantic_rows": semantic_rows, "contrast_rows": list(by.values()),
+        "space": list(t["primitive"]["space"].items()), "sizes": t["primitive"]["font"]["size"],
+        "semantic_inline": semantic_inline,
+    })
 
 
 # ------------------------------------------------------------------ lixeira

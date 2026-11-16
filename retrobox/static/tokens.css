@@ -1,0 +1,198 @@
+/* GERADO por scripts/build_tokens.py a partir de retrobox/design/tokens.json. Nao edite a mao. */
+
+/* ---------- primitivos: o que existe ---------- */
+:root {
+  --color-night-50: #f3f1fd;
+  --color-night-100: #e6e2fa;
+  --color-night-200: #cbc3f2;
+  --color-night-300: #a79ce3;
+  --color-night-400: #8276c9;
+  --color-night-500: #6457a8;
+  --color-night-600: #4a3f86;
+  --color-night-700: #352d66;
+  --color-night-800: #251f4a;
+  --color-night-850: #1c1838;
+  --color-night-900: #15122b;
+  --color-night-950: #0e0b1e;
+  --color-night-990: #07050f;
+  --color-magenta-300: #ff8fb6;
+  --color-magenta-400: #ff5f99;
+  --color-magenta-500: #ff3d81;
+  --color-magenta-600: #e0186a;
+  --color-magenta-700: #b30f55;
+  --color-magenta-800: #7d0b39;
+  --color-magenta-950: #1a0410;
+  --color-cyan-100: #d5f6f7;
+  --color-cyan-200: #a8f6f7;
+  --color-cyan-300: #5eecef;
+  --color-cyan-400: #2de2e6;
+  --color-cyan-700: #0b6f73;
+  --color-cyan-800: #075457;
+  --color-cyan-900: #0d2f3f;
+  --color-violet-300: #c4a7ff;
+  --color-violet-600: #7c3aed;
+  --color-violet-700: #6a1fd1;
+  --color-yellow-100: #fdf0c6;
+  --color-yellow-300: #ffe08a;
+  --color-yellow-400: #ffd45e;
+  --color-yellow-700: #6e5100;
+  --color-yellow-900: #3a3010;
+  --color-mint-100: #d6f5ec;
+  --color-mint-300: #8ff5d6;
+  --color-mint-400: #5ff2c8;
+  --color-mint-700: #0a6650;
+  --color-mint-900: #123a37;
+  --color-ember-100: #fde4d8;
+  --color-ember-300: #ffab8a;
+  --color-ember-400: #ff8a5c;
+  --color-ember-500: #ff6b3d;
+  --color-ember-700: #b83a0a;
+  --color-ember-800: #7c2a08;
+  --color-ember-900: #3f1a14;
+  --color-ember-950: #1f0a03;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --font-family-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-family-display: "Press Start 2P", ui-monospace, monospace;
+  --font-family-label: "Silkscreen", ui-monospace, monospace;
+  --font-family-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 15px;
+  --font-size-lg: 17px;
+  --font-size-xl: 20px;
+  --font-size-display-sm: 11px;
+  --font-size-display-md: 14px;
+  --font-size-display-lg: 18px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-leading-tight: 1.25;
+  --font-leading-normal: 1.5;
+  --radius-none: 0;
+  --radius-sm: 2px;
+  --radius-full: 999px;
+  --pixel: 4px;
+  --duration-instant: 60ms;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --size-control: 36px;
+  --size-control-touch: 44px;
+  --size-content: 1100px;
+}
+
+/* ---------- semanticos: para que serve ---------- */
+:root {
+  --font-body: var(--font-family-body);
+  --font-display: var(--font-family-display);
+  --font-label: var(--font-family-label);
+  --font-mono: var(--font-family-mono);
+  --shadow-hard: var(--pixel) var(--pixel) 0 0 var(--color-shadow);
+  --shadow-press: 0 var(--pixel) 0 0;
+  --frame: 0 calc(-1 * var(--pixel)) 0 0 var(--color-border), 0 var(--pixel) 0 0 var(--color-border), calc(-1 * var(--pixel)) 0 0 0 var(--color-border), var(--pixel) 0 0 0 var(--color-border);
+  --focus-ring: 0 0 0 3px var(--color-focus);
+}
+
+/* tema claro (padrao) */
+:root {
+  --color-bg: var(--color-night-50);
+  --color-surface: var(--color-white);
+  --color-surface-sunken: var(--color-night-100);
+  --color-border: var(--color-night-200);
+  --color-border-strong: var(--color-night-400);
+  --color-text: var(--color-night-950);
+  --color-text-muted: var(--color-night-600);
+  --color-title: var(--color-violet-700);
+  --color-action: var(--color-magenta-700);
+  --color-action-hover: var(--color-magenta-600);
+  --color-action-shade: var(--color-magenta-800);
+  --color-on-action: var(--color-white);
+  --color-focus: var(--color-violet-600);
+  --color-success: var(--color-mint-700);
+  --color-success-subtle: var(--color-mint-100);
+  --color-warning: var(--color-yellow-700);
+  --color-warning-subtle: var(--color-yellow-100);
+  --color-danger: var(--color-ember-700);
+  --color-danger-subtle: var(--color-ember-100);
+  --color-danger-shade: var(--color-ember-800);
+  --color-on-danger: var(--color-white);
+  --color-info: var(--color-cyan-800);
+  --color-info-subtle: var(--color-cyan-100);
+  --color-star: var(--color-yellow-700);
+  --color-shadow: var(--color-night-200);
+  --color-media-bg: var(--color-black);
+  color-scheme: light;
+}
+
+/* tema escuro: pelo sistema, a menos que o usuario force o claro */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: var(--color-night-950);
+    --color-surface: var(--color-night-900);
+    --color-surface-sunken: var(--color-night-990);
+    --color-border: var(--color-night-700);
+    --color-border-strong: var(--color-night-500);
+    --color-text: var(--color-night-50);
+    --color-text-muted: var(--color-night-300);
+    --color-title: var(--color-cyan-400);
+    --color-action: var(--color-magenta-500);
+    --color-action-hover: var(--color-magenta-400);
+    --color-action-shade: var(--color-magenta-700);
+    --color-on-action: var(--color-magenta-950);
+    --color-focus: var(--color-cyan-400);
+    --color-success: var(--color-mint-400);
+    --color-success-subtle: var(--color-mint-900);
+    --color-warning: var(--color-yellow-400);
+    --color-warning-subtle: var(--color-yellow-900);
+    --color-danger: var(--color-ember-500);
+    --color-danger-subtle: var(--color-ember-900);
+    --color-danger-shade: var(--color-ember-700);
+    --color-on-danger: var(--color-ember-950);
+    --color-info: var(--color-cyan-300);
+    --color-info-subtle: var(--color-cyan-900);
+    --color-star: var(--color-yellow-400);
+    --color-shadow: var(--color-night-990);
+    --color-media-bg: var(--color-black);
+    color-scheme: dark;
+  }
+}
+/* tema escuro forcado */
+:root[data-theme="dark"] {
+  --color-bg: var(--color-night-950);
+  --color-surface: var(--color-night-900);
+  --color-surface-sunken: var(--color-night-990);
+  --color-border: var(--color-night-700);
+  --color-border-strong: var(--color-night-500);
+  --color-text: var(--color-night-50);
+  --color-text-muted: var(--color-night-300);
+  --color-title: var(--color-cyan-400);
+  --color-action: var(--color-magenta-500);
+  --color-action-hover: var(--color-magenta-400);
+  --color-action-shade: var(--color-magenta-700);
+  --color-on-action: var(--color-magenta-950);
+  --color-focus: var(--color-cyan-400);
+  --color-success: var(--color-mint-400);
+  --color-success-subtle: var(--color-mint-900);
+  --color-warning: var(--color-yellow-400);
+  --color-warning-subtle: var(--color-yellow-900);
+  --color-danger: var(--color-ember-500);
+  --color-danger-subtle: var(--color-ember-900);
+  --color-danger-shade: var(--color-ember-700);
+  --color-on-danger: var(--color-ember-950);
+  --color-info: var(--color-cyan-300);
+  --color-info-subtle: var(--color-cyan-900);
+  --color-star: var(--color-yellow-400);
+  --color-shadow: var(--color-night-990);
+  --color-media-bg: var(--color-black);
+  color-scheme: dark;
+}
+

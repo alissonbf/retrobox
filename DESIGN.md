@@ -24,7 +24,11 @@ Frases curtas que decidem as dúvidas que as regras não cobrem. Em caso de conf
 
 ## 2. Direção visual
 
-Em exploração (etapa 1). Três direções com o mesmo HTML e valores diferentes:
+**Escolhida: B · Fliperama noturno.** Para não cansar a vista (o risco dessa direção), o neon fica só
+em acentos — ação principal, foco, títulos — e as superfícies grandes usam o índigo dessaturado `night`.
+Fontes: *Press Start 2P* só na marca e em títulos curtos; *Silkscreen* só em selos; fonte do sistema no resto.
+
+Direções exploradas na etapa 1:
 
 - **A · LCD de bolso**: os verdes de uma tela de LCD monocromática de portátil antigo.
 - **B · Fliperama noturno**: fundo índigo, neon magenta e ciano, como gabinetes de arcade à noite.
@@ -41,3 +45,23 @@ Elementos retrô comuns às três: fonte pixelada só em títulos e selos, borda
 - **Seletores de elemento vazando**: `header { ... }` e `h2 { ... }` estilizam qualquer `<header>`/`<h2>` da
   página, não só os do app. Encontrado ao montar a página `/design`: o cabeçalho das maquetes herdou largura
   e margens do topo do app. Regra para o sistema: estilos de layout só por classe, nunca por elemento.
+
+## 3. Tokens
+
+Fonte única: `retrobox/design/tokens.json`. O CSS (`retrobox/static/tokens.css`) é **gerado**:
+
+```bash
+.venv/bin/python scripts/build_tokens.py
+```
+
+- **Primitivos** (`primitive`): paleta (`color.night.*`, `color.magenta.*`…), espaço (`space.1`=4px … `space.8`=64px),
+  fonte (família, tamanho, peso, entrelinha), raio, `pixel` (4px), duração e tamanhos de controle.
+  Viram `--color-night-500`, `--space-4`, `--font-size-md`…
+- **Semânticos** (`semantic`): o que os componentes usam. `shared` vale nos dois temas; `light` e `dark`
+  apontam para primitivos com `{color.magenta.500}`. Viram `--color-action`, `--color-text-muted`, `--frame`…
+- **Contraste** (`contrast.pairs`): pares conferidos nos dois temas pelo teste `tests/test_tokens.py`.
+
+Regras:
+- Componentes usam só tokens **semânticos**. Primitivo direto num componente é erro.
+- Cor nova? Primeiro veja se um semântico existente serve. Só crie um semântico novo se o *papel* for novo.
+- Tema escuro segue o sistema; `data-theme="dark|light"` no `<html>` força um tema.
