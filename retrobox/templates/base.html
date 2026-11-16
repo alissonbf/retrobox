@@ -4,28 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}RetroBox{% endblock %}</title>
+  <script>
+    // Tema escolhido pela pessoa (antes do CSS, para a pagina nao piscar no tema errado).
+    try { const t = localStorage.getItem("rb-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <!-- Fontes pixeladas (marca, titulos curtos e selos) pelo Google Fonts; sem internet, cai na fonte do sistema. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen&display=swap">
   <link rel="stylesheet" href="/static/tokens.css?v={{ asset_v }}">
-  <link rel="stylesheet" href="/static/style.css?v={{ asset_v }}">
+  <link rel="stylesheet" href="/static/layout.css?v={{ asset_v }}">
   <link rel="stylesheet" href="/static/components.css?v={{ asset_v }}">
   <link rel="stylesheet" href="/static/patterns.css?v={{ asset_v }}">
   {% block head %}{% endblock %}
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="/games">RetroBox</a>
-  <nav class="tabs">
-    <a href="/games" class="{{ 'on' if tab == 'games' }}">Jogos</a>
-    <a href="/add" class="{{ 'on' if tab == 'add' }}">Adicionar</a>
-    <a href="/media" class="{{ 'on' if tab == 'media' }}">Mídia</a>
-    <a href="/maintenance" class="{{ 'on' if tab == 'maintenance' }}">Manutenção</a>
-    <a href="/saves" class="{{ 'on' if tab == 'saves' }}">Saves</a>
-    <a href="/backup" class="{{ 'on' if tab == 'backup' }}">Backup</a>
-    <a href="/trash" class="{{ 'on' if tab == 'trash' }}">Lixeira</a>
-    <a href="/device" class="{{ 'on' if tab == 'device' }}">Aparelho</a>
-    <a href="/settings" class="{{ 'on' if tab == 'settings' }}">Cartão</a>
+<header class="rb-topbar">
+  <a class="rb-brand" href="/games">RetroBox</a>
+  <nav class="rb-tabs" aria-label="Menu principal">
+    {% for key, label, href in (("games", "Jogos", "/games"), ("add", "Adicionar", "/add"), ("media", "Mídia", "/media"),
+                                ("maintenance", "Manutenção", "/maintenance"), ("saves", "Saves", "/saves"), ("backup", "Backup", "/backup"),
+                                ("trash", "Lixeira", "/trash"), ("device", "Aparelho", "/device"), ("settings", "Cartão", "/settings")) %}
+    <a class="rb-tabs__item" href="{{ href }}"{{ ' aria-current="page"'|safe if tab == key }}>{{ label }}</a>
+    {% endfor %}
   </nav>
+  <button type="button" class="rb-tag rb-topbar__theme" data-theme-cycle aria-label="Trocar o tema">Tema: <span data-theme-label>sistema</span></button>
 </header>
-<main>
+<main class="rb-main">
 {% block content %}{% endblock %}
 </main>
 <script src="/static/app.js?v={{ asset_v }}"></script>

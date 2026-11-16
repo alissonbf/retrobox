@@ -662,12 +662,12 @@ def trash_purge(request: Request, entry: str, confirm: str | None = Form(None)):
     d = _trash_dir(entry)
     meta = json.loads((d / "manifest.json").read_text("utf-8"))
     if not confirm:
-        plan = Plan(warnings=["Isto apaga os arquivos do computador e não pode ser desfeito."])
-        plan.changes = []
+        plan = Plan()  # nada muda no cartao: o aviso de irreversivel vem do padrao de confirmacao destrutiva
         return page(request, "confirm.html", {
             "tab": "trash", "plan": plan, "title": f"Apagar de vez: {meta.get('label')}",
             "action": f"/trash/{entry}/purge", "back": "/trash", "hidden": {},
-            "button": "Apagar de vez", "danger": True, "preview": None, "files": meta.get("files", []),
+            "button": "Apagar de vez", "danger": True, "irreversible": True, "preview": None,
+            "files": meta.get("files", []),
         })
     shutil.rmtree(d)
     return RedirectResponse("/trash", status_code=303)

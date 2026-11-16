@@ -1,0 +1,63 @@
+/* Base e casca do app (etapa 6). Substitui o style.css antigo.
+ *
+ * 1. Base: a UNICA parte com seletor de elemento. So cor e fonte, nunca layout (largura, margem),
+ *    que foi o que vazou no CSS antigo. Lista permitida conferida em tests/test_components.py.
+ * 2. Casca: barra do topo e area principal.
+ * 3. Layout: utilitarios de arranjo (linha, pilha, divisao) e texto secundario.
+ */
+
+/* ===================================================================== 1. base */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: var(--font-size-md) / var(--font-leading-normal) var(--font-body);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+a { color: var(--color-text); text-decoration-color: var(--color-action); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { color: var(--color-action); }
+a:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+code { font-family: var(--font-mono); font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+img { max-width: 100%; }
+
+/* ===================================================================== 2. casca */
+.rb-topbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5);
+  max-width: var(--size-content); margin: 0 auto; padding: var(--space-4) var(--space-4) 0;
+}
+.rb-brand {
+  font: var(--font-size-display-lg) / 1.4 var(--font-display);
+  color: var(--color-title); text-decoration: none;
+}
+.rb-brand:hover { color: var(--color-title); }
+.rb-topbar .rb-tabs { flex: 1; }
+.rb-topbar__theme { margin-left: auto; }
+.rb-main { max-width: var(--size-content); margin: 0 auto; padding: var(--space-5) var(--space-4) var(--space-7); }
+
+/* ===================================================================== 3. layout */
+/* linha: itens lado a lado que quebram */
+.rb-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.rb-row--end { justify-content: flex-end; }
+.rb-row > .rb-grow { flex: 1 1 220px; width: auto; }   /* o campo de busca ocupa o que sobra */
+.rb-row > .rb-fit { flex: 0 0 auto; width: auto; }     /* o controle fica do tamanho do conteudo */
+.rb-gap-top { margin-top: var(--space-6); }
+.rb-gap-bottom { margin-bottom: var(--space-5); }
+/* pilha: espaco vertical uniforme entre filhos */
+.rb-stack > * { margin-top: 0; margin-bottom: 0; }
+.rb-stack > * + * { margin-top: var(--space-3); }
+/* divisao: uma coluna fixa (capa) + o resto; vira coluna unica em tela pequena */
+.rb-split { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.rb-compare { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.rb-text-muted { color: var(--color-text-muted); }
+.rb-text-small { font-size: var(--font-size-sm); }
+.rb-h2 { margin: 0 0 var(--space-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+  font: var(--font-weight-bold) var(--font-size-lg) / 1.3 var(--font-body); color: var(--color-text); }
+
+@media (max-width: 720px) {
+  .rb-split { grid-template-columns: minmax(0, 1fr); }
+  .rb-main { padding: var(--space-4) var(--space-3) var(--space-6); }
+  .rb-topbar { padding: var(--space-3) var(--space-3) 0; }
+  /* celular: marca e tema na primeira linha; o menu vira uma faixa que rola de lado */
+  .rb-topbar .rb-tabs { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .rb-topbar .rb-tabs__item { white-space: nowrap; }
+}

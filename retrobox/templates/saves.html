@@ -1,47 +1,51 @@
 {% extends "base.html" %}
+{% import "_patterns.html" as p %}
 {% block title %}Saves · RetroBox{% endblock %}
 {% block content %}
-<section class="card">
-  <h2>Saves e states</h2>
-  <p class="muted">{{ total }} arquivos · {{ orphans }} sem jogo no cartão. Para enviar um save, abra a página do jogo.</p>
-  <form class="row filters" method="get">
-    <input type="search" name="q" value="{{ q }}" placeholder="Buscar pelo jogo ou arquivo…" aria-label="Buscar">
-    <select name="f" aria-label="Filtro">
+{{ p.page_header("Saves e states", total ~ " arquivos · " ~ orphans ~ " sem jogo no cartão. Para enviar um save, abra a página do jogo.") }}
+<section class="rb-card">
+  <form class="rb-row" method="get" role="search">
+    <input class="rb-input rb-grow" type="search" name="q" value="{{ q }}" placeholder="Buscar pelo jogo ou arquivo…" aria-label="Buscar pelo jogo ou arquivo">
+    <select class="rb-select rb-fit" name="f" aria-label="Filtro">
       <option value="" {{ 'selected' if not f }}>Todos</option>
       <option value="orphan" {{ 'selected' if f == 'orphan' }}>Sem jogo (órfãos)</option>
       <option value="save" {{ 'selected' if f == 'save' }}>Só saves</option>
       <option value="state" {{ 'selected' if f == 'state' }}>Só states</option>
     </select>
-    <button type="submit">Filtrar</button>
+    <button type="submit" class="rb-btn rb-btn--secondary">Filtrar</button>
   </form>
 </section>
 
 {% if rows %}
-<form method="post" action="/saves/delete" class="card">
-  <table class="batch saves">
-    <thead><tr><th></th><th>Jogo</th><th>Arquivo</th><th>Tipo</th><th>Tamanho</th><th>Data</th><th></th></tr></thead>
+<form method="post" action="/saves/delete" class="rb-card">
+  <div class="rb-table-wrap">
+  <table class="rb-table">
+    <thead><tr><th><span class="rb-text-muted">Sel.</span></th><th>Jogo</th><th>Arquivo</th><th>Tipo</th><th class="rb-num">Tamanho</th><th>Data</th><th></th></tr></thead>
     <tbody>
     {% for s in rows %}
       <tr>
-        <td><input type="checkbox" name="rel" value="{{ s.rel }}" aria-label="Selecionar {{ s.name }}"></td>
-        <td>{% if s.game %}<a href="/game/{{ s.game.system }}/{{ s.game.filename | urlencode }}">{{ s.game.display }}</a> <span class="tag">{{ s.game.system }}</span>
-            {% else %}<span class="warn-text">sem jogo</span>{% endif %}</td>
-        <td><code class="small">{{ s.rel[7:] }}</code></td>
+        <td><label class="rb-check"><input type="checkbox" name="rel" value="{{ s.rel }}" aria-label="Selecionar {{ s.name }}"></label></td>
+        <td>{% if s.game %}<a href="/game/{{ s.game.system }}/{{ s.game.filename | urlencode }}">{{ s.game.display }}</a> <span class="rb-tag">{{ s.game.system }}</span>
+            {% else %}{{ p.level_badge("warn", "sem jogo") }}{% endif %}</td>
+        <td><code>{{ s.rel[7:] }}</code></td>
         <td>{{ s.kind }}</td>
-        <td class="nowrap">{{ fmt_size(s.size) }}</td>
-        <td class="nowrap small">{{ s.date }}</td>
+        <td class="rb-num">{{ fmt_size(s.size) }}</td>
+        <td class="rb-nowrap rb-text-small">{{ s.date }}</td>
         <td><a href="/saves/file?rel={{ s.rel | urlencode }}" download>Baixar</a></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
-  {% if more %}<p class="muted small">Mostrando {{ rows|length }} de {{ count }}; use a busca para refinar.</p>{% endif %}
-  <div class="row">
-    <button type="button" class="ghost" data-check-all="rel">Marcar todos visíveis</button>
-    <button type="submit" class="danger">Excluir selecionados</button>
+  </div>
+  {% if more %}<p class="rb-text-muted rb-text-small">Mostrando {{ rows|length }} de {{ count }}; use a busca para refinar.</p>{% endif %}
+  <div class="rb-actions">
+    <button type="button" class="rb-btn rb-btn--ghost" data-check-all="rel">Marcar todos visíveis</button>
+    <button type="submit" class="rb-btn rb-btn--danger">Excluir selecionados…</button>
   </div>
 </form>
+{% elif q or f %}
+{{ p.empty_state("Nada encontrado", "Nenhum save ou state combina com esta busca.", "/saves", "Limpar busca") }}
 {% else %}
-<section class="card"><p class="muted">Nenhum arquivo encontrado.</p></section>
+{{ p.empty_state("Sem saves", "Ainda não há saves nem states no cartão. Eles aparecem aqui depois que você salvar um jogo no aparelho.") }}
 {% endif %}
 {% endblock %}

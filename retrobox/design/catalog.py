@@ -81,7 +81,7 @@ COMPONENTS = [
              "Dica antes (o que esperar); erro depois (o que corrigir)."],
         avoid=["Placeholder no lugar do rótulo: some quando a pessoa digita.",
                "Erro só com cor vermelha, sem texto."],
-        classes=["rb-field", "rb-input", "rb-select", "rb-textarea", "rb-check"],
+        classes=["rb-field", "rb-input", "rb-select", "rb-textarea", "rb-check", "rb-fieldset", "rb-range"],
         examples=[
             Example("Texto com dica", """
                 <div class="rb-field">
@@ -108,6 +108,17 @@ COMPONENTS = [
                 </div>
                 <label class="rb-check"><input type="checkbox" checked> Marcar como favorito</label>
             """),
+            Example("Grupo de opções e controle deslizante", """
+                <fieldset class="rb-fieldset">
+                  <legend class="rb-field__label">Ajuste da capa</legend>
+                  <label class="rb-check"><input type="radio" name="ex-modo" checked> Preencher a tela</label>
+                  <label class="rb-check"><input type="radio" name="ex-modo"> Imagem inteira</label>
+                </fieldset>
+                <div class="rb-field">
+                  <label class="rb-field__label" for="ex-vol">Volume: <output for="ex-vol">70</output></label>
+                  <input class="rb-range" id="ex-vol" type="range" min="0" max="100" value="70">
+                </div>
+            """),
         ],
     ),
     Entry(
@@ -116,13 +127,20 @@ COMPONENTS = [
         use=["Resultado de uma análise ou checagem.", "Tipo de uma mudança na prévia."],
         avoid=["Para categoria ou filtro (sistema, favorito): use Tag.",
                "Para frases: badge tem uma ou duas palavras. Frase vai num Alerta."],
-        classes=["rb-badge"],
-        examples=[Example("Variantes", """
-            <span class="rb-badge rb-badge--success">Funciona</span>
-            <span class="rb-badge rb-badge--warning">Aviso</span>
-            <span class="rb-badge rb-badge--danger">Erro</span>
-            <span class="rb-badge rb-badge--info">Info</span>
-        """)],
+        classes=["rb-badge"], macro="level_badge",
+        examples=[
+            Example("Variantes", """
+                <span class="rb-badge rb-badge--success">Funciona</span>
+                <span class="rb-badge rb-badge--warning">Aviso</span>
+                <span class="rb-badge rb-badge--danger">Erro</span>
+                <span class="rb-badge rb-badge--info">Info</span>
+            """),
+            Example("A partir de um nível do app (ok, warn, error, info)", """
+                {{ p.level_badge("ok", "Deve funcionar") }}
+                {{ p.level_badge("warn", "Provavelmente funciona") }}
+                {{ p.level_badge("error", "Não vai funcionar") }}
+            """),
+        ],
     ),
     Entry(
         "tag", "componente", "Tag (categoria)",
@@ -202,8 +220,13 @@ COMPONENTS = [
         "Navega por listas longas. Alvos de 36 px; reticências quando há muitas páginas.",
         use=["Listas com mais de uma página (jogos, mídia)."],
         avoid=["Listas curtas: mostre tudo."],
-        classes=["rb-pagination"],
-        examples=[Example("Primeira página", """
+        classes=["rb-pagination"], macro="pagination",
+        examples=[
+            Example("Pela macro (página 5 de 12)", """
+                {% macro qs(page) %}page={{ page }}{% endmacro %}
+                {{ p.pagination(5, 12, qs) }}
+            """),
+            Example("Primeira página", """
             <nav class="rb-pagination" aria-label="Páginas">
               <a class="rb-pagination__item" aria-disabled="true">‹ Anterior</a>
               <a class="rb-pagination__item" href="#paginacao" aria-current="page">1</a>
@@ -212,7 +235,109 @@ COMPONENTS = [
               <a class="rb-pagination__item" href="#paginacao">9</a>
               <a class="rb-pagination__item" href="#paginacao">Próxima ›</a>
             </nav>
+        """),
+        ],
+    ),
+    Entry(
+        "checagem", "componente", "Lista de checagem",
+        "O resultado de uma verificação, item a item. Cada nível tem símbolo próprio (✓ ! ✕ i).",
+        use=["Análise de uma ROM.", "Problemas e itens sem problema na manutenção."],
+        avoid=["Para uma única mensagem sobre a tela: use Alerta.", "Para listas de arquivos: use Detalhes ou Tabela."],
+        classes=["rb-checklist"], macro="checks",
+        examples=[Example("Pela macro", """
+            {{ p.checks([
+              {"level": "ok", "msg": "Cabeçalho SNES válido (LoROM)."},
+              {"level": "warn", "msg": "Tradução: o título interno é diferente do nome do arquivo."},
+              {"level": "error", "msg": "Tamanho não bate com o cabeçalho."},
+              {"level": "info", "msg": "Será gravado em SFC/."}]) }}
         """)],
+    ),
+    Entry(
+        "ficha", "componente", "Ficha",
+        "Pares rótulo: valor. Em tela pequena, o rótulo fica em cima do valor.",
+        use=["Dados de um jogo, de uma ROM analisada, de um arquivo."],
+        avoid=["Para várias linhas do mesmo tipo: use Tabela."],
+        classes=["rb-facts"],
+        examples=[Example("Dados de um jogo", """
+            <dl class="rb-facts">
+              <dt>Arquivo</dt><dd><code>SFC/Chrono Trigger (USA).zip</code></dd>
+              <dt>Tamanho</dt><dd>2,1 MB</dd>
+              <dt>Emulador</dt><dd>Padrão do aparelho</dd>
+            </dl>
+        """)],
+    ),
+    Entry(
+        "capa", "componente", "Capa",
+        "A capa grande de um jogo, em 4:3 como a tela do aparelho, ampliada sem borrar. --thumb para tabelas.",
+        use=["Página do jogo, prévia da capa nova, análise de ROM.", "Miniatura numa tabela (--thumb)."],
+        avoid=["Numa grade de jogos: use o padrão Jogo."],
+        classes=["rb-cover"],
+        examples=[Example("Com imagem, vazia e miniatura", """
+            <div class="rb-compare">
+              <figure class="rb-cover"><span class="rb-cover__frame"><img src="/static/demo-cover.png" width="320" height="240" alt=""></span>
+                <figcaption class="rb-cover__caption">320×240, PNG</figcaption></figure>
+              <figure class="rb-cover"><span class="rb-cover__frame"><span class="rb-cover__empty">sem capa</span></span></figure>
+              <span class="rb-cover rb-cover--thumb"><span class="rb-cover__frame"><img src="/static/demo-cover.png" width="80" height="60" alt=""></span></span>
+            </div>
+        """)],
+    ),
+    Entry(
+        "detalhes", "componente", "Detalhes",
+        "Esconde o que é longo ou secundário. Usa <details>: abre e fecha sem JavaScript.",
+        use=["Lista longa de itens (manutenção, arquivos na lixeira).", "Ação rara dentro de uma linha (renomear)."],
+        avoid=["Para esconder algo que a pessoa precisa ler antes de decidir (avisos, erros)."],
+        classes=["rb-details"],
+        examples=[
+            Example("Lista de itens", """
+                <details class="rb-details">
+                  <summary>Ver itens (3)</summary>
+                  <ul class="rb-details__list"><li><code>SFC/a.zip</code></li><li><code>SFC/b.zip</code></li><li><code>GBA/c.gba</code></li></ul>
+                </details>
+            """),
+            Example("Ação recolhida", """
+                <details class="rb-details" open>
+                  <summary>Renomear</summary>
+                  <div class="rb-row rb-details__body">
+                    <input class="rb-input rb-grow" value="Trilha 01" aria-label="Novo nome">
+                    <button class="rb-btn rb-btn--secondary rb-btn--sm">Revisar</button>
+                  </div>
+                </details>
+            """),
+        ],
+    ),
+    Entry(
+        "layout", "componente", "Layout e texto",
+        "Utilitários de arranjo (static/layout.css): linha, pilha, divisão capa + conteúdo, texto secundário.",
+        use=["Arrumar componentes numa tela sem escrever CSS novo.",
+             "rb-row: lado a lado (rb-grow ocupa o resto, rb-fit fica do tamanho do conteúdo).",
+             "rb-stack: espaço vertical igual entre filhos. rb-split: capa à esquerda, resto à direita."],
+        avoid=["style=\"...\" nos templates: se falta um arranjo, crie um utilitário aqui (o teste barra style=).",
+               "Utilitário para cor ou fonte de componente: isso é variante do componente."],
+        classes=["rb-row", "rb-stack", "rb-split", "rb-compare", "rb-text-muted", "rb-text-small", "rb-h2", "rb-gap-top", "rb-gap-bottom", "rb-grow", "rb-fit"],
+        examples=[
+            Example("Linha com busca", """
+                <form class="rb-row" onsubmit="return false">
+                  <input class="rb-input rb-grow" type="search" placeholder="Buscar…" aria-label="Buscar">
+                  <select class="rb-select rb-fit" aria-label="Filtro"><option>Todos</option></select>
+                  <button class="rb-btn rb-btn--secondary">Filtrar</button>
+                </form>
+                <div class="rb-row rb-row--end"><button class="rb-btn rb-btn--ghost">Alinhado à direita</button></div>
+            """),
+            Example("Pilha, título de seção e texto secundário", """
+                <div class="rb-stack">
+                  <h2 class="rb-h2">Seção</h2>
+                  <p class="rb-text-muted">Texto secundário.</p>
+                  <p class="rb-text-small">Texto pequeno.</p>
+                </div>
+            """),
+            Example("Divisão capa + conteúdo e espaçadores", """
+                <div class="rb-split rb-gap-bottom">
+                  <figure class="rb-cover"><span class="rb-cover__frame"><span class="rb-cover__empty">sem capa</span></span></figure>
+                  <dl class="rb-facts"><dt>Arquivo</dt><dd><code>GB/Tetris.gb</code></dd></dl>
+                </div>
+                <p class="rb-gap-top rb-text-muted">rb-gap-top / rb-gap-bottom separam blocos grandes.</p>
+            """),
+        ],
     ),
 ]
 
@@ -252,6 +377,11 @@ PATTERNS = [
                 {{ p.changes(plano) }}
                 {{ p.actions("Aplicar no cartão", "#o-que-vai-mudar") }}
             """, form=True),
+            Example("Depois de gravar (applied=true)", """
+                {{ p.changes({"errors": [], "warnings": [], "changes": [
+                  {"action": "renomear", "rel": "SFC/Velho.zip", "dst": "SFC/Novo.zip", "desc": ""},
+                  {"action": "excluir", "rel": "SFC/images/Velho.png", "desc": "foi para a Lixeira"}]}, title="Jogo atualizado", applied=true) }}
+            """),
             Example("Com erro (sem botão de aplicar)", """
                 {{ p.changes({"errors": ["Não é uma ROM de GBA (cabeçalho inválido)."], "warnings": [], "changes": []}) }}
             """),

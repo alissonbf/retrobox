@@ -1,15 +1,14 @@
 // Envia formularios via fetch e troca o HTML do alvo (sem dependencias externas).
 async function send(form, url, target) {
   const btn = form.querySelector('button[type=submit]');
-  const label = btn && btn.textContent;
-  if (btn && url === form.action) { btn.disabled = true; btn.textContent = 'Aguarde…'; }
+  if (btn && url === form.action) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
   try {
     const res = await fetch(url, { method: 'POST', body: new FormData(form), headers: { 'X-Fragment': '1' } });
     target.innerHTML = await res.text();
   } catch (e) {
-    target.innerHTML = '<section class="card"><ul class="checks"><li class="error">Falha de conexão com o app: ' + e + '</li></ul></section>';
+    target.innerHTML = '<div class="rb-alert rb-alert--danger" role="alert"><strong class="rb-alert__title">Sem conexão</strong>Falha de conexão com o app: ' + e + '</div>';
   } finally {
-    if (btn && btn.isConnected) { btn.textContent = label; btn.disabled = false; }
+    if (btn && btn.isConnected) { btn.removeAttribute('aria-busy'); btn.disabled = false; }
   }
 }
 
@@ -37,8 +36,8 @@ document.addEventListener('input', (ev) => {
     const tmp = document.createElement('div');
     tmp.innerHTML = html;
     // troca so a lista de mudancas e o botao, preservando o foco no campo
-    const cur = form.querySelector('.plan-box');
-    const neu = tmp.querySelector('.plan-box');
+    const cur = form.querySelector('[data-plan-box]');
+    const neu = tmp.querySelector('[data-plan-box]');
     if (cur && neu) cur.replaceWith(neu);
   }, 300);
 });
@@ -55,7 +54,24 @@ document.addEventListener('click', (ev) => {
 // Formularios demorados (conversao de midia): mostra que esta trabalhando
 document.addEventListener('submit', (ev) => {
   const form = ev.target;
-  if (!form.classList.contains('busy')) return;
+  if (!form.hasAttribute('data-busy')) return;
   const btn = form.querySelector('button[type=submit]');
-  if (btn) { btn.disabled = true; btn.textContent = 'Convertendo… (vídeos podem levar alguns minutos)'; }
+  if (btn) { btn.setAttribute('aria-busy', 'true'); btn.textContent = form.dataset.busy; }
 });
+
+// Tema: sistema -> claro -> escuro, guardado neste navegador.
+(() => {
+  const btn = document.querySelector('[data-theme-cycle]');
+  if (!btn) return;
+  const names = { '': 'sistema', light: 'claro', dark: 'escuro' };
+  const order = ['', 'light', 'dark'];
+  const root = document.documentElement;
+  const show = () => { btn.querySelector('[data-theme-label]').textContent = names[root.dataset.theme || '']; };
+  show();
+  btn.addEventListener('click', () => {
+    const next = order[(order.indexOf(root.dataset.theme || '') + 1) % order.length];
+    if (next) root.dataset.theme = next; else delete root.dataset.theme;
+    try { if (next) localStorage.setItem('rb-theme', next); else localStorage.removeItem('rb-theme'); } catch (e) {}
+    show();
+  });
+})();

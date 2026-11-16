@@ -37,7 +37,7 @@ Direções exploradas na etapa 1:
 Elementos retrô comuns às três: fonte pixelada só em títulos e selos, bordas com
 "cantos de pixel" (degraus de 4 px) e sombras duras, sem desfoque.
 
-## Achados da auditoria (para a migração, etapa 6)
+## Achados da auditoria (resolvidos na migração, etapa 6)
 
 - 32 valores diferentes de espaçamento, 8 tamanhos de fonte, 5 raios de borda, cores fixas fora das variáveis.
 - `.tag` e `.badge` com papéis sobrepostos; a tabela `.batch` reaproveitada para saves e mídia.
@@ -147,3 +147,29 @@ Cada exemplo do catálogo é um trecho de template: a página **renderiza** o tr
 - os princípios do catálogo são os mesmos deste arquivo; toda entrada tem "use quando" e "evite".
 
 Para documentar algo novo: adicione um `Entry` em `catalog.py` (id, resumo, use, avoid, exemplos, classes) e rode os testes.
+
+## 7. Migração (etapa 6)
+
+Todas as telas usam só o design system. O `style.css` antigo foi removido.
+
+Camadas de CSS, nesta ordem (`base.html`):
+
+| Arquivo | O que tem |
+|---|---|
+| `tokens.css` | variáveis (gerado) |
+| `layout.css` | base mínima por elemento (só cor e fonte), a casca do app (barra do topo, área principal) e utilitários de layout |
+| `components.css` | componentes |
+| `patterns.css` | padrões |
+
+O que mudou para quem usa o app:
+- tema claro/escuro escolhido na barra do topo (guardado no navegador);
+- foco de teclado visível em tudo; menu vira faixa rolável no celular;
+- "Apagar de vez" na Lixeira usa o padrão de confirmação destrutiva com a caixa "Entendo…";
+- listas vazias explicam o que falta e o próximo passo; prévias e resultados usam o mesmo padrão.
+
+Regras que os testes garantem (`tests/test_templates.py`):
+- nenhuma tela tem `style=` ou `<style>` (exceto a documentação `/design`);
+- toda classe usada numa tela existe no CSS e começa com `rb-` (ou é o estado `is-on`);
+- seletores de elemento só em `layout.css`, só os da lista permitida, e só com propriedades de cor e fonte.
+
+Falta um arranjo? Crie um utilitário em `layout.css` e documente no catálogo, em vez de `style=`.

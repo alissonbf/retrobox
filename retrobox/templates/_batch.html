@@ -1,29 +1,36 @@
-<section class="card">
-  <h2>{{ rows|length }} jogos analisados
-    <span class="badge ok">{{ counts.ok }} ok</span>
-    {% if counts.warn %}<span class="badge warn">{{ counts.warn }} com aviso</span>{% endif %}
-    {% if counts.error %}<span class="badge error">{{ counts.error }} com erro</span>{% endif %}
+{% import "_patterns.html" as p %}
+<section class="rb-card">
+  <h2 class="rb-h2">{{ rows|length }} jogos analisados
+    {{ p.level_badge("ok", counts.ok ~ " ok") }}
+    {% if counts.warn %}{{ p.level_badge("warn", counts.warn ~ " com aviso") }}{% endif %}
+    {% if counts.error %}{{ p.level_badge("error", counts.error ~ " com erro") }}{% endif %}
   </h2>
-  <form id="batch" action="/apply-batch/{{ batch_id }}" method="post" data-target="#result">
-    <table class="batch">
-      <thead><tr><th></th><th>Capa</th><th>Jogo</th><th>Resultado</th></tr></thead>
+  <form id="batch" class="rb-stack" action="/apply-batch/{{ batch_id }}" method="post" data-target="#result">
+    <div class="rb-table-wrap">
+    <table class="rb-table">
+      <thead><tr><th><span class="rb-text-muted">Gravar</span></th><th>Capa</th><th>Jogo</th><th>Resultado</th></tr></thead>
       <tbody>
       {% for r in rows %}
-        <tr class="{{ r.status }}">
-          <td><input type="checkbox" name="sel" value="{{ r.job_id }}" aria-label="Gravar {{ r.name }}"
-                {{ 'checked' if r.selectable }} {{ 'disabled' if not r.selectable }}></td>
-          <td>{% if r.has_cover %}<img src="/jobs/{{ r.job_id }}/cover.png" width="80" height="60" alt="">{% else %}<span class="muted small">—</span>{% endif %}</td>
-          <td><strong>{{ r.name }}</strong><div class="muted small">{{ r.target or '' }}</div></td>
-          <td>
-            <span class="badge {{ r.status }}">{% if r.status == 'ok' %}Deve funcionar{% elif r.status == 'warn' %}Provavelmente{% else %}Não vai funcionar{% endif %}</span>
-            {% for m in r.messages %}<div class="small {{ m.level }}-text">{{ m.msg }}</div>{% endfor %}
+        <tr>
+          <td><label class="rb-check"><input type="checkbox" name="sel" value="{{ r.job_id }}" aria-label="Gravar {{ r.name }}"
+                {{ 'checked' if r.selectable }} {{ 'disabled' if not r.selectable }}></label></td>
+          <td><span class="rb-cover rb-cover--thumb"><span class="rb-cover__frame">
+            {% if r.has_cover %}<img src="/jobs/{{ r.job_id }}/cover.png" width="80" height="60" alt="">{% else %}<span class="rb-cover__empty">—</span>{% endif %}
+          </span></span></td>
+          <td><strong>{{ r.name }}</strong><div class="rb-text-muted rb-text-small">{{ r.target or '' }}</div></td>
+          <td class="rb-stack">
+            {{ p.level_badge(r.status, {"ok": "Deve funcionar", "warn": "Provavelmente"}.get(r.status, "Não vai funcionar")) }}
+            {% if r.messages %}<div class="rb-text-small">{{ p.checks(r.messages) }}</div>{% endif %}
           </td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
-    {% if unmatched %}<p class="warn-text small">Imagens sem ROM de mesmo nome: {{ unmatched | join(', ') }}</p>{% endif %}
-    <label class="inline"><input type="checkbox" name="update_allfiles" value="1" checked> Atualizar também o índice geral (allfiles.lst)</label>
-    <button type="submit">Gravar selecionados</button>
+    </div>
+    {% if unmatched %}<div class="rb-alert rb-alert--warning"><strong class="rb-alert__title">Imagens sem ROM de mesmo nome</strong>{{ unmatched | join(', ') }}</div>{% endif %}
+    <div class="rb-actions">
+      <label class="rb-check rb-actions__ack"><input type="checkbox" name="update_allfiles" value="1" checked> Atualizar também o índice geral (allfiles.lst)</label>
+      <button type="submit" class="rb-btn">Gravar selecionados</button>
+    </div>
   </form>
 </section>

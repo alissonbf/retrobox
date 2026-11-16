@@ -1,26 +1,35 @@
 {% extends "base.html" %}
+{% import "_patterns.html" as p %}
 {% block title %}Lixeira · RetroBox{% endblock %}
 {% block content %}
-<section class="card">
-  <h2>Lixeira</h2>
-  <p class="muted">Jogos e capas excluídos pelo app ficam aqui, no computador (<code>{{ trash_root }}</code>), não no cartão.</p>
-  {% if entries %}
-  <ul class="trash">
-    {% for e in entries %}
-    <li>
-      <div>
-        <strong>{{ e.label }}</strong> <span class="tag">{{ e.system }}</span> <span class="muted">{{ e.kind }} · {{ fmt_date(e.date) }} · {{ fmt_size(e.size) }}</span>
-        <div class="muted small">{{ e.files | join(', ') }}</div>
-      </div>
-      <div class="row">
-        <form method="post" action="/trash/{{ e.id }}/restore"><button type="submit">Restaurar</button></form>
-        <form method="post" action="/trash/{{ e.id }}/purge"><button type="submit" class="ghost">Apagar de vez</button></form>
-      </div>
-    </li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <p>A lixeira está vazia.</p>
-  {% endif %}
+{{ p.page_header("Lixeira", "O que você exclui pelo app fica aqui, no computador (" ~ trash_root ~ "), não no cartão. Dá para restaurar ou apagar de vez.") }}
+{% if entries %}
+<section class="rb-card">
+  <div class="rb-table-wrap">
+    <table class="rb-table">
+      <thead><tr><th>Item</th><th>Tipo</th><th>Excluído em</th><th class="rb-num">Tamanho</th><th></th></tr></thead>
+      <tbody>
+      {% for e in entries %}
+        <tr>
+          <td><strong>{{ e.label }}</strong> {% if e.system %}<span class="rb-tag">{{ e.system }}</span>{% endif %}
+            <details class="rb-details"><summary>{{ e.files|length }} arquivo{{ 's' if e.files|length != 1 }}</summary>
+              <ul class="rb-details__list">{% for f in e.files %}<li><code>{{ f }}</code></li>{% endfor %}</ul></details></td>
+          <td>{{ e.kind }}</td>
+          <td class="rb-nowrap">{{ fmt_date(e.date) }}</td>
+          <td class="rb-num">{{ fmt_size(e.size) }}</td>
+          <td>
+            <div class="rb-row">
+              <form method="post" action="/trash/{{ e.id }}/restore"><button type="submit" class="rb-btn rb-btn--secondary rb-btn--sm">Restaurar</button></form>
+              <form method="post" action="/trash/{{ e.id }}/purge"><button type="submit" class="rb-btn rb-btn--danger rb-btn--sm">Apagar de vez…</button></form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </section>
+{% else %}
+{{ p.empty_state("Lixeira vazia", "A lixeira está vazia. O que você excluir pelo app (jogos, capas, saves, mídia) fica aqui até ser restaurado ou apagado de vez.") }}
+{% endif %}
 {% endblock %}

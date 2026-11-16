@@ -1,36 +1,32 @@
 {% extends "base.html" %}
+{% import "_patterns.html" as p %}
 {% block title %}{{ title }} · RetroBox{% endblock %}
 {% block content %}
-<p class="crumbs"><a href="{{ back }}">← Voltar</a></p>
-<section class="card">
-  <h2>{{ title }}</h2>
+{{ p.page_header(title, back=back) }}
+<section class="rb-card rb-stack">
   {% if preview %}
-    <div class="compare">
-      {% if preview.old %}<figure><img src="{{ preview.old }}" width="320" height="240" alt="Capa atual"><figcaption>Atual</figcaption></figure>{% endif %}
-      <figure><img src="{{ preview.new }}" width="320" height="240" alt="Nova capa"><figcaption>Nova (320×240)</figcaption></figure>
+    <div class="rb-compare">
+      {% if preview.old %}<figure class="rb-cover"><span class="rb-cover__frame"><img src="{{ preview.old }}" width="320" height="240" alt="Capa atual"></span>
+        <figcaption class="rb-cover__caption">Atual</figcaption></figure>{% endif %}
+      <figure class="rb-cover"><span class="rb-cover__frame"><img src="{{ preview.new }}" width="320" height="240" alt="Nova capa"></span>
+        <figcaption class="rb-cover__caption">Nova (320×240)</figcaption></figure>
     </div>
   {% endif %}
-  {% if plan.errors %}
-    <ul class="checks">{% for e in plan.errors %}<li class="error">{{ e }}</li>{% endfor %}</ul>
-  {% endif %}
-  {% if plan.warnings %}
-    <ul class="checks">{% for w in plan.warnings %}<li class="warn">{{ w }}</li>{% endfor %}</ul>
-  {% endif %}
-  {% if plan.changes %}
-    <h3>O que vai mudar</h3>
-    <ul class="plan">
-      {% for ch in plan.changes[:300] %}<li><span class="tag {{ ch.action }}">{{ ch.action }}</span> <code>{{ ch.rel }}</code> <span class="muted">{{ ch.desc }}</span></li>{% endfor %}
-    </ul>
-    {% if plan.changes|length > 300 %}<p class="muted small">… e mais {{ plan.changes|length - 300 }} mudanças.</p>{% endif %}
+  {% if plan.changes or plan.errors or plan.warnings %}{{ p.changes(plan) }}{% endif %}
+  {% if files %}
+    <details class="rb-details"><summary>{{ files|length }} arquivo{{ 's' if files|length != 1 }}</summary>
+      <ul class="rb-details__list">{% for f in files %}<li><code>{{ f }}</code></li>{% endfor %}</ul></details>
   {% endif %}
   {% if plan.ok %}
-  <form method="post" action="{{ action }}" class="row">
+  <form method="post" action="{{ action }}">
     {% for k, v in hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
     {% for k, vs in (hidden_multi or {}).items() %}{% for v in vs %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endfor %}
     <input type="hidden" name="confirm" value="1">
-    <button type="submit" class="{{ 'danger' if danger }}">{{ button }}</button>
-    <a href="{{ back }}">Cancelar</a>
+    {% if danger %}{{ p.danger_notice("Antes de confirmar", reversible=not irreversible) }}{% endif %}
+    {{ p.actions(button, back, danger=danger, irreversible=irreversible) }}
   </form>
+  {% else %}
+  <div class="rb-actions"><a class="rb-btn rb-btn--secondary" href="{{ back }}">Voltar</a></div>
   {% endif %}
 </section>
 {% endblock %}

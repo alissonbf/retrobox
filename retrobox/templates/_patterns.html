@@ -12,6 +12,42 @@
   "excluir":    ("danger",  "−", "excluir"),
 } %}
 
+{#- Niveis do analisador e da manutencao (ok, warn, error, info) -> variante do badge. -#}
+{% set LEVELS = {"ok": "success", "warn": "warning", "error": "danger", "info": "info"} %}
+
+
+{#- Badge a partir de um nivel do app: {{ p.level_badge("warn", "Provavelmente funciona") }} -#}
+{% macro level_badge(level, text) -%}
+<span class="rb-badge rb-badge--{{ LEVELS.get(level, 'info') }}">{{ text }}</span>
+{%- endmacro %}
+
+
+{#- Lista de checagem: itens com .level (ok|warn|error|info) e .msg -#}
+{% macro checks(items) -%}
+<ul class="rb-checklist">
+  {% for c in items %}<li class="rb-checklist__item rb-checklist__item--{{ c.level }}">{{ c.msg }}</li>{% endfor %}
+</ul>
+{%- endmacro %}
+
+
+{#- Paginacao. qs(page=n) devolve a query string da pagina n (sem o "?"). -#}
+{% macro pagination(page, pages, qs) -%}
+{% if pages > 1 %}
+<nav class="rb-pagination" aria-label="Páginas">
+  {% if page > 1 %}<a class="rb-pagination__item" href="?{{ qs(page=page - 1) }}">‹ Anterior</a>
+  {% else %}<a class="rb-pagination__item" aria-disabled="true">‹ Anterior</a>{% endif %}
+  {% set ns = namespace(last=0) %}
+  {% for n in range(1, pages + 1) if n == 1 or n == pages or (n - page)|abs <= 2 %}
+    {% if n - ns.last > 1 %}<span class="rb-pagination__gap">…</span>{% endif %}
+    <a class="rb-pagination__item" href="?{{ qs(page=n) }}"{{ ' aria-current="page"'|safe if n == page }}>{{ n }}</a>
+    {% set ns.last = n %}
+  {% endfor %}
+  {% if page < pages %}<a class="rb-pagination__item" href="?{{ qs(page=page + 1) }}">Próxima ›</a>
+  {% else %}<a class="rb-pagination__item" aria-disabled="true">Próxima ›</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
 
 {#- Cabeçalho de página. Ações opcionais via {% call %}:
     {% call p.page_header("Jogos", "12.900 jogos no cartão") %}<a class="rb-btn" href="/add">Adicionar</a>{% endcall %} -#}
@@ -27,18 +63,21 @@
 {%- endmacro %}
 
 
-{#- "O que vai mudar": a prévia de um Plan (changes, errors, warnings). Não grava nada. -#}
-{% macro changes(plan, limit=300, title="O que vai mudar") -%}
+{#- "O que vai mudar": a prévia de um Plan (changes, errors, warnings). Não grava nada.
+    applied=true mostra o mesmo Plan depois de gravado (selo Gravado, sem erros). -#}
+{% macro changes(plan, limit=300, title="O que vai mudar", applied=false) -%}
 <div class="rb-changes">
   <div class="rb-changes__head">
-    <span class="rb-badge rb-badge--info">Prévia</span>
+    {% if applied %}<span class="rb-badge rb-badge--success">Gravado</span>{% else %}<span class="rb-badge rb-badge--info">Prévia</span>{% endif %}
     <h2 class="rb-changes__title">{{ title }}</h2>
     <span class="rb-changes__count">
-      {%- if plan.changes %}{{ plan.changes|length }} mudança{{ 's' if plan.changes|length != 1 }} · nada foi gravado ainda
-      {%- else %}nenhuma mudança{% endif -%}
+      {%- set n = plan.changes|length %}
+      {%- if not n %}nenhuma mudança
+      {%- elif applied %}{{ n }} mudança{{ 's' if n != 1 }} gravada{{ 's' if n != 1 }}
+      {%- else %}{{ n }} mudança{{ 's' if n != 1 }} · nada foi gravado ainda{% endif -%}
     </span>
   </div>
-  {% if plan.errors %}
+  {% if plan.errors and not applied %}
   <div class="rb-alert rb-alert--danger" role="alert"><strong class="rb-alert__title">Não dá para aplicar</strong>
     <ul class="rb-alert__list">{% for e in plan.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
   {% endif %}
@@ -58,7 +97,7 @@
       {% set k = CHANGE_KINDS.get(ch.action, ("info", "•", ch.action)) %}
       <li class="rb-change">
         <span class="rb-change__kind rb-badge rb-badge--{{ k[0] }}">{{ k[1] }} {{ k[2] }}</span>
-        <code class="rb-change__path">{{ ch.rel }}</code>
+        <code class="rb-change__path">{{ ch.rel }}{% if ch.dst %} → {{ ch.dst }}{% endif %}</code>
         {% if ch.desc %}<span class="rb-change__desc">{{ ch.desc }}</span>{% endif %}
       </li>
     {% endfor %}

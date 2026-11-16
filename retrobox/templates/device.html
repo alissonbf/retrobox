@@ -1,37 +1,44 @@
 {% extends "base.html" %}
+{% import "_patterns.html" as p %}
 {% block title %}Aparelho · RetroBox{% endblock %}
 {% block content %}
+{{ p.page_header("Aparelho", "Configurações do menu do R36S (cubegm/setting.xml). Antes de gravar, o app mostra o que muda e guarda uma cópia do arquivo atual.") }}
 {% if error %}
-<section class="card"><ul class="checks"><li class="error">{{ error }}</li></ul></section>
+<div class="rb-alert rb-alert--danger" role="alert"><strong class="rb-alert__title">Não dá para editar</strong>{{ error }}</div>
 {% else %}
 <form method="post" action="/device">
-  <section class="card">
-    <h2>Geral</h2>
-    <label>Idioma do menu
-      <select name="language">
+  <section class="rb-card">
+    <h2 class="rb-h2">Geral</h2>
+    <div class="rb-field">
+      <label class="rb-field__label" for="d-lang">Idioma do menu</label>
+      <select class="rb-select" id="d-lang" name="language">
         {% for i, raw, pt in s.languages %}<option value="{{ i }}" {{ 'selected' if i == s.language }}>{{ pt }}{% if pt != raw %} ({{ raw }}){% endif %}</option>{% endfor %}
       </select>
-    </label>
-    <label>Volume <output id="vol-out">{{ s.volume }}</output>
-      <input type="range" name="volume" min="0" max="100" value="{{ s.volume }}" oninput="document.getElementById('vol-out').value=this.value">
-    </label>
-    <label>Brilho da tela <output id="light-out">{{ s.light }}</output>
-      <input type="range" name="light" min="10" max="100" value="{{ s.light }}" oninput="document.getElementById('light-out').value=this.value">
-    </label>
-    <label>Retomar o último jogo ao ligar
-      <select name="autorestore">
+    </div>
+    <div class="rb-field">
+      <label class="rb-field__label" for="d-vol">Volume: <output id="vol-out" for="d-vol">{{ s.volume }}</output></label>
+      <input class="rb-range" id="d-vol" type="range" name="volume" min="0" max="100" value="{{ s.volume }}" oninput="document.getElementById('vol-out').value=this.value">
+    </div>
+    <div class="rb-field">
+      <label class="rb-field__label" for="d-light">Brilho da tela: <output id="light-out" for="d-light">{{ s.light }}</output></label>
+      <input class="rb-range" id="d-light" type="range" name="light" min="10" max="100" value="{{ s.light }}" oninput="document.getElementById('light-out').value=this.value">
+    </div>
+    <div class="rb-field">
+      <label class="rb-field__label" for="d-auto">Retomar o último jogo ao ligar</label>
+      <select class="rb-select" id="d-auto" name="autorestore">
         {% for v, label in autorestore.items() %}<option value="{{ v }}" {{ 'selected' if v == s.autorestore }}>{{ label }}</option>{% endfor %}
         {% if s.autorestore not in autorestore %}<option value="{{ s.autorestore }}" selected>Valor atual ({{ s.autorestore }})</option>{% endif %}
       </select>
-    </label>
+    </div>
   </section>
 
-  <section class="card">
-    <h2>Atalhos durante o jogo</h2>
-    <p class="muted">FN é o botão de função do aparelho. Combinações marcadas como "não testado" não aparecem no cartão original.</p>
+  <section class="rb-card">
+    <h2 class="rb-h2">Atalhos durante o jogo</h2>
+    <p class="rb-text-muted">FN é o botão de função do aparelho. Combinações marcadas como "não testado" não aparecem no cartão original.</p>
     {% for key, label in hotkeys.items() %}
-    <label>{{ label }}
-      <select name="{{ key }}">
+    <div class="rb-field">
+      <label class="rb-field__label" for="d-{{ key }}">{{ label }}</label>
+      <select class="rb-select" id="d-{{ key }}" name="{{ key }}">
         {% for v in confirmed %}<option value="{{ v }}" {{ 'selected' if s.hotkeys[key] == v }}>{{ 'Desativado' if v == 'DISABLE' else v }}</option>{% endfor %}
         <optgroup label="Não testado">
           {% for v in untested %}<option value="{{ v }}" {{ 'selected' if s.hotkeys[key] == v }}>{{ v }}</option>{% endfor %}
@@ -40,14 +47,11 @@
           <option value="{{ s.hotkeys[key] }}" selected>{{ s.hotkeys[key] }} (atual)</option>
         {% endif %}
       </select>
-    </label>
+    </div>
     {% endfor %}
   </section>
 
-  <section class="card">
-    <button type="submit">Revisar mudanças</button>
-    <p class="muted small">Antes de gravar, o app mostra o que muda e guarda uma cópia do setting.xml atual no backup.</p>
-  </section>
+  <div class="rb-actions"><button type="submit" class="rb-btn">Revisar mudanças</button></div>
 </form>
 {% endif %}
 {% endblock %}

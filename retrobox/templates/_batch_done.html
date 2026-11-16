@@ -1,8 +1,9 @@
-<section class="card done">
-  <h2>Lote gravado <span class="badge ok">{{ ok }} gravado{{ 's' if ok != 1 }}</span>
-    {% if failed %}<span class="badge error">{{ failed }} falha{{ 's' if failed != 1 }}</span>{% endif %}</h2>
-  <ul class="checks">
-    {% for r in results %}<li class="{{ 'ok' if r.ok else 'error' }}"><code>{{ r.rel or r.name }}</code>{% if r.msg %} — {{ r.msg }}{% endif %}</li>{% endfor %}
+{% import "_patterns.html" as p %}
+<section class="rb-card rb-stack">
+  <h2 class="rb-h2">Lote gravado {{ p.level_badge("ok", ok ~ " gravado" ~ ('s' if ok != 1 else '')) }}
+    {% if failed %}{{ p.level_badge("error", failed ~ " falha" ~ ('s' if failed != 1 else '')) }}{% endif %}</h2>
+  <ul class="rb-checklist">
+    {% for r in results %}<li class="rb-checklist__item rb-checklist__item--{{ 'ok' if r.ok else 'error' }}"><span><code>{{ r.rel or r.name }}</code>{% if r.msg %} — {{ r.msg }}{% endif %}</span></li>{% endfor %}
   </ul>
-  <p class="row"><a href="/games">Ver jogos</a><a href="/add">Adicionar mais</a></p>
+  <div class="rb-actions"><a class="rb-btn" href="/games">Ver jogos</a><a class="rb-btn rb-btn--secondary" href="/add">Adicionar mais</a></div>
 </section>

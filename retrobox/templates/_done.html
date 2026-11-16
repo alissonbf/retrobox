@@ -1,10 +1,11 @@
-<section class="card done">
-  <h2>{{ title or 'Pronto!' }} <span class="badge ok">Gravado</span></h2>
-  <ul class="plan">
-    {% for ch in plan.changes %}<li><span class="tag {{ ch.action }}">{{ ch.action }}</span> <code>{{ ch.rel }}</code>{% if ch.dst %} → <code>{{ ch.dst }}</code>{% endif %}</li>{% endfor %}
-  </ul>
-  {% if plan.warnings %}<ul class="checks">{% for w in plan.warnings %}<li class="warn">{{ w }}</li>{% endfor %}</ul>{% endif %}
-  {% if plan.trash_dir %}<p class="muted">Itens excluídos estão na <a href="/trash">lixeira</a>.</p>{% endif %}
-  {% if plan.backup_dir %}<p class="muted">Backup dos arquivos anteriores: <code>{{ plan.backup_dir }}</code></p>{% endif %}
-  <p class="row">{% for label, href in links %}<a href="{{ href }}">{{ label }}</a>{% endfor %}</p>
+{% import "_patterns.html" as p %}
+<section class="rb-card rb-stack">
+  {{ p.changes(plan, title=title or "Pronto!", applied=true) }}
+  {% if plan.trash_dir %}<p class="rb-text-muted">Os itens excluídos estão na <a href="/trash">Lixeira</a>.</p>{% endif %}
+  {% if plan.backup_dir %}<p class="rb-text-muted rb-text-small">Cópia dos arquivos anteriores: <code>{{ plan.backup_dir }}</code></p>{% endif %}
+  {% if links %}
+  <div class="rb-actions">
+    {% for label, href in links %}<a class="rb-btn{{ ' rb-btn--secondary' if not loop.first }}" href="{{ href }}">{{ label }}</a>{% endfor %}
+  </div>
+  {% endif %}
 </section>

@@ -1,93 +1,104 @@
 {% extends "base.html" %}
+{% import "_patterns.html" as p %}
 {% block title %}{{ g.display }} · RetroBox{% endblock %}
 {% block content %}
 {% set base = "/game/" ~ g.system ~ "/" ~ (g.filename | urlencode) %}
-<p class="crumbs"><a href="/games?system={{ g.system }}">← {{ system.name }}</a></p>
+{% call p.page_header(g.display, back="/games?system=" ~ g.system) %}
+  <form method="post" action="{{ base }}/favorite">
+    <input type="hidden" name="on" value="{{ '0' if g.favorite else '1' }}">
+    <button type="submit" class="rb-btn rb-btn--secondary" aria-pressed="{{ 'true' if g.favorite else 'false' }}">
+      {{ '★ Favorito' if g.favorite else '☆ Favoritar' }}
+    </button>
+  </form>
+{% endcall %}
 
-<section class="card">
-  <h2>
-    {{ g.display }}
-    <form method="post" action="{{ base }}/favorite" class="inline-form">
-      <input type="hidden" name="on" value="{{ '0' if g.favorite else '1' }}">
-      <button type="submit" class="ghost" title="{{ 'Remover dos favoritos' if g.favorite else 'Adicionar aos favoritos' }}">
-        {{ '★ Favorito' if g.favorite else '☆ Favoritar' }}
-      </button>
-    </form>
-  </h2>
-  <div class="split">
-    <div class="cover">
-      {% if g.covers %}
-        <img src="/cover/{{ g.system }}/{{ g.covers[0] | urlencode }}" width="320" height="240" alt="Capa">
-        {% if g.covers|length > 1 %}<p class="muted">+{{ g.covers|length - 1 }} imagem(ns) extra</p>{% endif %}
-      {% else %}
-        <div class="nocover">Sem capa</div>
-      {% endif %}
-    </div>
-    <dl class="facts">
+<section class="rb-card">
+  <div class="rb-split">
+    <figure class="rb-cover">
+      <span class="rb-cover__frame">
+        {% if g.covers %}<img src="/cover/{{ g.system }}/{{ g.covers[0] | urlencode }}" width="320" height="240" alt="Capa de {{ g.display }}">
+        {% else %}<span class="rb-cover__empty">sem capa</span>{% endif %}
+      </span>
+      {% if g.covers|length > 1 %}<figcaption class="rb-cover__caption">+{{ g.covers|length - 1 }} imagem(ns) extra</figcaption>{% endif %}
+    </figure>
+    <dl class="rb-facts">
+      <dt>Sistema</dt><dd>{{ system.name }} <span class="rb-tag">{{ g.system }}</span></dd>
       <dt>Arquivo</dt><dd><code>{{ g.rel }}</code></dd>
       <dt>Tamanho</dt><dd>{{ size }}</dd>
-      <dt>Nome (2º idioma)</dt><dd>{{ g.cn }}</dd>
+      <dt>Nome (2º idioma)</dt><dd>{{ g.cn or '—' }}</dd>
       <dt>Emulador</dt><dd>{{ g.core or 'Padrão do aparelho' }}</dd>
-      <dt>Na lista do menu</dt><dd>{{ 'Sim' if g.in_list else 'Não (o app adiciona ao salvar)' }}</dd>
+      <dt>Na lista do menu</dt><dd>{% if g.in_list %}Sim{% else %}{{ p.level_badge("warn", "fora da lista") }} o app adiciona ao salvar{% endif %}</dd>
       <dt>Saves e states</dt><dd>
-        {% if related %}<ul class="plain">{% for r in related %}<li><code>{{ r[7:] }}</code> <a class="small" href="/saves/file?rel={{ r | urlencode }}" download>baixar</a></li>{% endfor %}</ul>
-        {% else %}<span class="muted">nenhum</span>{% endif %}
+        {% if related %}<ul class="rb-checklist">{% for r in related %}<li class="rb-checklist__item rb-checklist__item--ok"><span><code>{{ r[7:] }}</code> · <a href="/saves/file?rel={{ r | urlencode }}" download>baixar</a></span></li>{% endfor %}</ul>
+        {% else %}<span class="rb-text-muted">nenhum</span>{% endif %}
       </dd>
     </dl>
   </div>
 </section>
 
-<section class="card">
-  <h2>Editar</h2>
+<section class="rb-card">
+  <h2 class="rb-h2">Editar</h2>
   <form method="post" action="{{ base }}/edit">
-    <label>Nome no menu <input name="display" value="{{ g.display }}"></label>
-    <label>Nome do arquivo <span class="muted">(sem extensão; renomeia também capa, saves e states)</span>
-      <input name="stem" value="{{ g.stem }}"></label>
+    <div class="rb-field">
+      <label class="rb-field__label" for="g-display">Nome no menu</label>
+      <input class="rb-input" id="g-display" name="display" value="{{ g.display }}">
+    </div>
+    <div class="rb-field">
+      <label class="rb-field__label" for="g-stem">Nome do arquivo</label>
+      <input class="rb-input" id="g-stem" name="stem" value="{{ g.stem }}" aria-describedby="g-stem-hint">
+      <span class="rb-field__hint" id="g-stem-hint">Sem extensão. Renomeia também a capa, os saves e os states.</span>
+    </div>
     {% if cores|length > 1 %}
-    <label>Emulador
-      <select name="core">
+    <div class="rb-field">
+      <label class="rb-field__label" for="g-core">Emulador</label>
+      <select class="rb-select" id="g-core" name="core">
         <option value="" {{ 'selected' if not g.core }}>Padrão do aparelho</option>
         {% for name, file in cores %}<option value="{{ file }}" {{ 'selected' if g.core == file }}>{{ name }} ({{ file }})</option>{% endfor %}
       </select>
-    </label>
+    </div>
     {% endif %}
-    <button type="submit">Revisar mudanças</button>
+    <button type="submit" class="rb-btn">Revisar mudanças</button>
   </form>
 </section>
 
-<section class="card">
-  <h2>Capa</h2>
+<section class="rb-card">
+  <h2 class="rb-h2">Capa</h2>
   <form method="post" action="{{ base }}/cover" enctype="multipart/form-data">
-    <label>Nova imagem <input type="file" name="image" accept="image/*" required></label>
-    <fieldset class="row">
-      <label class="inline"><input type="radio" name="cover_mode" value="crop" checked> Preencher a tela</label>
-      <label class="inline"><input type="radio" name="cover_mode" value="fit"> Imagem inteira</label>
+    <div class="rb-field">
+      <label class="rb-field__label" for="g-img">Nova imagem</label>
+      <input class="rb-input" id="g-img" type="file" name="image" accept="image/*" required>
+    </div>
+    <fieldset class="rb-fieldset">
+      <legend class="rb-field__label">Ajuste</legend>
+      <label class="rb-check"><input type="radio" name="cover_mode" value="crop" checked> Preencher a tela</label>
+      <label class="rb-check"><input type="radio" name="cover_mode" value="fit"> Imagem inteira</label>
     </fieldset>
-    <button type="submit">Pré-visualizar</button>
+    <div class="rb-row">
+      <button type="submit" class="rb-btn rb-btn--secondary">Pré-visualizar</button>
+      {% if g.covers %}<button type="submit" class="rb-btn rb-btn--danger rb-btn--sm" formaction="{{ base }}/cover/remove" formnovalidate formenctype="application/x-www-form-urlencoded">Remover capa…</button>{% endif %}
+    </div>
   </form>
-  {% if g.covers %}
-  <form method="post" action="{{ base }}/cover/remove" class="mt">
-    <button type="submit" class="ghost">Remover capa</button>
-  </form>
-  {% endif %}
 </section>
 
-<section class="card">
-  <h2>Enviar save ou state</h2>
-  <p class="muted">O arquivo é renomeado para <code>{{ g.stem }}</code> e colocado na pasta certa:
+<section class="rb-card">
+  <h2 class="rb-h2">Enviar save ou state</h2>
+  <p class="rb-text-muted">O arquivo é renomeado para <code>{{ g.stem }}</code> e colocado na pasta certa:
     <code>.sav</code>/<code>.flash</code>/<code>.srm</code> em saves, <code>.sv0</code>…<code>.sv9</code> em states.</p>
   <form method="post" action="{{ base }}/saves" enctype="multipart/form-data">
-    <label>Arquivo <input type="file" name="file" required></label>
-    <button type="submit">Revisar</button>
+    <div class="rb-field">
+      <label class="rb-field__label" for="g-save">Arquivo</label>
+      <input class="rb-input" id="g-save" type="file" name="file" required>
+    </div>
+    <button type="submit" class="rb-btn rb-btn--secondary">Revisar</button>
   </form>
 </section>
 
-<section class="card danger">
-  <h2>Excluir</h2>
-  <form method="post" action="{{ base }}/delete">
-    <label class="inline"><input type="checkbox" name="with_saves" value="1"> Excluir também saves e states</label>
-    <p class="muted">Os arquivos vão para a lixeira do app e podem ser restaurados.</p>
-    <button type="submit" class="danger">Revisar exclusão</button>
+<section class="rb-card">
+  <h2 class="rb-h2">Excluir jogo</h2>
+  <form method="post" action="{{ base }}/delete" class="rb-stack">
+    <label class="rb-check"><input type="checkbox" name="with_saves" value="1"> Excluir também saves e states</label>
+    <p class="rb-text-muted">Os arquivos vão para a Lixeira do app e podem ser restaurados.</p>
+    <div><button type="submit" class="rb-btn rb-btn--danger">Revisar exclusão…</button></div>
   </form>
 </section>
 {% endblock %}

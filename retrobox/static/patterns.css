@@ -4,8 +4,8 @@
  * Este arquivo só cuida do layout entre as peças; cor e forma vêm dos componentes e tokens.
  * A estrutura HTML de cada padrão fica em templates/_patterns.html (macros Jinja): use a macro, não copie o HTML.
  *
- * Mesmas regras de components.css (tests/test_components.py). Até a migração (etapa 6), o style.css antigo
- * ainda estiliza elementos (header, h1, h2, label...), então os padrões declaram margem e fonte explicitamente.
+ * Mesmas regras de components.css (tests/test_components.py). Os padrões declaram margem e fonte explicitamente,
+ * sem depender de estilos de elemento (lição do style.css antigo, removido na etapa 6).
  */
 
 /* ===================================================================== cabeçalho de página
@@ -24,7 +24,7 @@
   font: var(--font-size-display-lg) / 1.4 var(--font-display);
   color: var(--color-title);
 }
-.rb-page-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.rb-page-header__actions { display: flex; flex-wrap: wrap; flex-shrink: 0; align-items: center; gap: var(--space-2); }
 .rb-page-header__lead { margin: 0; max-width: 70ch; font-size: var(--font-size-md); color: var(--color-text-muted); }
 
 /* ===================================================================== "O que vai mudar" (prévia)

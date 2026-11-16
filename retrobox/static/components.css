@@ -3,7 +3,7 @@
  * Regras (conferidas por tests/test_components.py):
  * - Cor só por token semântico (--color-*, --frame, --shadow-*). Nada de hex, rgb() ou paleta crua (--color-magenta-500).
  * - Espaço só pela escala (--space-*). Tamanho de fonte só pela escala (--font-size-*).
- * - Tudo por classe com prefixo "rb-" (nunca por elemento), para conviver com o style.css antigo até a migração.
+ * - Tudo por classe com prefixo "rb-" (nunca por elemento): nada vaza para fora do componente.
  * - Nome das classes: bloco (rb-btn), variante (rb-btn--danger), parte (rb-field__label), estado (is-on, aria-*).
  */
 
@@ -228,6 +228,73 @@ a.rb-pagination__item:hover { border-color: var(--color-border-strong); }
 }
 .rb-pagination__item[aria-disabled="true"] { color: var(--color-text-muted); opacity: .6; pointer-events: none; }
 .rb-pagination__gap { color: var(--color-text-muted); padding: 0 var(--space-1); }
+
+/* ===================================================================== grupo de opções e controle deslizante (parte do Campo)
+ * fieldset sem a moldura do navegador; a legenda usa .rb-field__label.
+ */
+.rb-fieldset { border: 0; margin: 0 0 var(--space-4); padding: 0; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.rb-fieldset > legend { padding: 0; margin-bottom: var(--space-1); }
+.rb-check input[type="radio"] { border-radius: var(--radius-full); }
+.rb-range { width: 100%; margin: 0; accent-color: var(--color-action); }
+.rb-range:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* ===================================================================== lista de checagem
+ * Resultado de uma verificação, item a item. Cada nível tem símbolo próprio (✓ ! ✕ i): nunca só cor.
+ * Níveis com os mesmos nomes do analisador: ok, warn, error, info.
+ */
+.rb-checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.rb-checklist__item {
+  --check-fg: var(--color-info);
+  display: grid; grid-template-columns: 1.5em minmax(0, 1fr); align-items: baseline;
+  font-size: var(--font-size-md); color: var(--color-text);
+}
+.rb-checklist__item::before { content: "i"; color: var(--check-fg); font-weight: var(--font-weight-bold); text-align: center; }
+.rb-checklist__item--info { --check-fg: var(--color-info); }
+.rb-checklist__item--ok { --check-fg: var(--color-success); }
+.rb-checklist__item--ok::before { content: "✓"; }
+.rb-checklist__item--warn { --check-fg: var(--color-warning); }
+.rb-checklist__item--warn::before { content: "!"; }
+.rb-checklist__item--error { --check-fg: var(--color-danger); }
+.rb-checklist__item--error::before { content: "✕"; }
+
+/* ===================================================================== ficha
+ * Pares rótulo: valor (os dados de um jogo, de um arquivo).
+ */
+.rb-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; font-size: var(--font-size-md); }
+.rb-facts > dt { color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.rb-facts > dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .rb-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .rb-facts > dd { margin-bottom: var(--space-2); }
+}
+
+/* ===================================================================== capa
+ * A capa grande de um jogo, na proporção da tela do aparelho (4:3, 320x240), sem borrar.
+ */
+.rb-cover { margin: var(--pixel); width: 320px; max-width: calc(100% - var(--space-2)); }
+.rb-cover__frame { display: block; aspect-ratio: 4 / 3; background: var(--color-media-bg); box-shadow: var(--frame); overflow: hidden; }
+.rb-cover__frame > img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.rb-cover__empty {
+  display: flex; align-items: center; justify-content: center; height: 100%;
+  font: var(--font-size-display-sm) var(--font-label); text-transform: uppercase;
+  color: var(--color-text-muted); background: var(--color-surface-sunken);
+}
+.rb-cover__caption { margin-top: var(--space-2); font-size: var(--font-size-sm); color: var(--color-text-muted); }
+.rb-cover--thumb { width: 80px; margin: 0; }
+.rb-cover--thumb .rb-cover__frame { box-shadow: none; border: 1px solid var(--color-border); }
+
+/* ===================================================================== detalhes (recolhível)
+ * Esconde o que é longo ou secundário (lista de itens, renomear). Usa <details>: abre sem JS.
+ */
+.rb-details { font-size: var(--font-size-sm); }
+.rb-details > summary { cursor: pointer; color: var(--color-text); font-weight: var(--font-weight-medium); padding: var(--space-1) 0; }
+.rb-details > summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.rb-details__body { margin-top: var(--space-2); }
+.rb-details__list {
+  list-style: none; margin: var(--space-2) 0 0; padding: 0; max-height: 280px; overflow: auto;
+  background: var(--color-surface-sunken); border: 1px solid var(--color-border);
+}
+.rb-details__list > li { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); overflow-wrap: anywhere; }
 
 /* ===================================================================== movimento reduzido */
 @media (prefers-reduced-motion: reduce) {

@@ -1,21 +1,26 @@
 {% extends "base.html" %}
+{% import "_patterns.html" as p %}
 {% block title %}Adicionar · RetroBox{% endblock %}
 {% block content %}
-<section class="card">
-  <h2>Adicionar jogos</h2>
+{{ p.page_header("Adicionar jogos", "Envie uma ou várias ROMs. O app confere se funcionam no aparelho, prepara a capa em 320×240 e mostra o que vai mudar antes de gravar.") }}
+<section class="rb-card">
   <form id="upload" action="/analyze" method="post" enctype="multipart/form-data" data-target="#result">
-    <label>ROMs <span class="muted">(uma ou várias: .zip ou o arquivo do jogo, como .sfc, .nes, .gba, .md, .img…)</span>
-      <input type="file" name="rom" multiple required>
-    </label>
-    <label>Capas <span class="muted">(opcional; com várias ROMs, cada imagem precisa ter o mesmo nome da ROM)</span>
-      <input type="file" name="image" accept="image/*" multiple>
-    </label>
-    <fieldset class="row">
-      <legend>Ajuste da capa</legend>
-      <label class="inline"><input type="radio" name="cover_mode" value="crop" checked> Preencher a tela (corta as sobras)</label>
-      <label class="inline"><input type="radio" name="cover_mode" value="fit"> Imagem inteira (com faixas pretas)</label>
+    <div class="rb-field">
+      <label class="rb-field__label" for="f-rom">ROMs</label>
+      <input class="rb-input" id="f-rom" type="file" name="rom" multiple required aria-describedby="f-rom-hint">
+      <span class="rb-field__hint" id="f-rom-hint">Uma ou várias: .zip ou o arquivo do jogo (.sfc, .nes, .gba, .md, .img…).</span>
+    </div>
+    <div class="rb-field">
+      <label class="rb-field__label" for="f-img">Capas (opcional)</label>
+      <input class="rb-input" id="f-img" type="file" name="image" accept="image/*" multiple aria-describedby="f-img-hint">
+      <span class="rb-field__hint" id="f-img-hint">Com várias ROMs, cada imagem precisa ter o mesmo nome da ROM.</span>
+    </div>
+    <fieldset class="rb-fieldset">
+      <legend class="rb-field__label">Ajuste da capa</legend>
+      <label class="rb-check"><input type="radio" name="cover_mode" value="crop" checked> Preencher a tela (corta as sobras)</label>
+      <label class="rb-check"><input type="radio" name="cover_mode" value="fit"> Imagem inteira (com faixas pretas)</label>
     </fieldset>
-    <button type="submit">Analisar</button>
+    <button type="submit" class="rb-btn">Analisar</button>
   </form>
 </section>
 <div id="result" aria-live="polite"></div>

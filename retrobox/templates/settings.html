@@ -1,18 +1,25 @@
 {% extends "base.html" %}
+{% import "_patterns.html" as p %}
 {% block title %}Cartão · RetroBox{% endblock %}
 {% block content %}
-<section class="card">
-  <h2>Cartão SD</h2>
-  <form method="post" action="/settings" class="row">
-    <input name="card" value="{{ card.root if card else '' }}" placeholder="/media/usuario/R36S" required>
-    <button type="submit">Salvar</button>
+{{ p.page_header("Cartão SD", "A pasta onde o cartão do R36S está montado (ou uma cópia dele). Tudo o que o app faz acontece aqui.") }}
+<section class="rb-card rb-stack">
+  <form method="post" action="/settings">
+    <div class="rb-field">
+      <label class="rb-field__label" for="s-card">Pasta do cartão</label>
+      <div class="rb-row">
+        <input class="rb-input rb-grow" id="s-card" name="card" value="{{ card.root if card else '' }}" placeholder="/media/usuario/R36S" required>
+        <button type="submit" class="rb-btn">Salvar</button>
+      </div>
+    </div>
   </form>
   {% if problems %}
-    <ul class="checks">{% for p in problems %}<li class="error">{{ p }}</li>{% endfor %}</ul>
-  {% else %}
-    <p class="muted">Jogos no cartão:
-      {% for k, v in summary.items() %}<a class="tag" href="/games?system={{ k }}">{{ k }} {{ v }}</a>{% endfor %}
-    </p>
+    <ul class="rb-checklist">{% for pr in problems %}<li class="rb-checklist__item rb-checklist__item--error">{{ pr }}</li>{% endfor %}</ul>
+  {% elif summary %}
+    <div class="rb-stack">
+      <p class="rb-text-muted rb-text-small">Jogos no cartão, por sistema:</p>
+      <nav class="rb-row" aria-label="Sistemas">{% for k, v in summary.items() %}<a class="rb-tag" href="/games?system={{ k }}">{{ k }} {{ v }}</a>{% endfor %}</nav>
+    </div>
   {% endif %}
 </section>
 {% endblock %}

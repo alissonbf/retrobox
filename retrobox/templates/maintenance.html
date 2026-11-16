@@ -1,39 +1,39 @@
 {% extends "base.html" %}
+{% import "_patterns.html" as p %}
 {% block title %}Manutenção · RetroBox{% endblock %}
 {% block content %}
-<section class="card">
-  <h2>Verificação do cartão
-    {% if problems %}<span class="badge warn">{{ problems }} tipo{{ 's' if problems != 1 }} de problema</span>
-    {% else %}<span class="badge ok">Tudo certo</span>{% endif %}
-  </h2>
-  <p class="muted">Cada correção mostra antes o que vai mudar. Linhas removidas e arquivos excluídos ficam na <a href="/trash">lixeira</a>; arquivos sobrescritos vão para o backup.</p>
-</section>
+{% call p.page_header("Manutenção", "Cada correção mostra antes o que vai mudar. Linhas removidas e arquivos excluídos vão para a Lixeira; arquivos sobrescritos vão para o backup.") %}
+  {% if problems %}{{ p.level_badge("warn", problems ~ " tipo" ~ ('s' if problems != 1 else '') ~ " de problema") }}
+  {% else %}{{ p.level_badge("ok", "Tudo certo") }}{% endif %}
+{% endcall %}
 
 {% for i in issues if i.count %}
-<section class="card issue">
-  <h2><span class="badge {{ i.level }}">{{ i.count }}</span> {{ i.title }}</h2>
-  <p class="muted">{{ i.desc }}</p>
-  <details>
+<section class="rb-card rb-stack">
+  <h2 class="rb-h2">{{ p.level_badge(i.level, i.count) }} {{ i.title }}</h2>
+  <p class="rb-text-muted">{{ i.desc }}</p>
+  <details class="rb-details">
     <summary>Ver itens{% if i.count > max_items %} (primeiros {{ max_items }}){% endif %}</summary>
-    <ul class="items">{% for it in i.items[:max_items] %}<li><code>{{ it }}</code></li>{% endfor %}</ul>
+    <ul class="rb-details__list">{% for it in i.items[:max_items] %}<li><code>{{ it }}</code></li>{% endfor %}</ul>
   </details>
-  <div class="row mt">
+  {% if i.fix_label or i.link %}
+  <div class="rb-row">
     {% if i.fix_label %}
     <form method="post" action="/maintenance/fix">
       <input type="hidden" name="issue" value="{{ i.id }}">
-      <button type="submit">{{ i.fix_label }}</button>
+      <button type="submit" class="rb-btn rb-btn--secondary">{{ i.fix_label }}</button>
     </form>
     {% endif %}
-    {% if i.link %}<a href="{{ i.link }}">Abrir</a>{% endif %}
+    {% if i.link %}<a class="rb-btn rb-btn--ghost" href="{{ i.link }}">Abrir</a>{% endif %}
   </div>
+  {% endif %}
 </section>
 {% endfor %}
 
 {% set ok = issues | selectattr('count', 'equalto', 0) | list %}
 {% if ok %}
-<section class="card">
-  <h2>Sem problemas</h2>
-  <ul class="checks">{% for i in ok %}<li class="ok">{{ i.title }}</li>{% endfor %}</ul>
+<section class="rb-card">
+  <h2 class="rb-h2">Sem problemas</h2>
+  <ul class="rb-checklist">{% for i in ok %}<li class="rb-checklist__item rb-checklist__item--ok">{{ i.title }}</li>{% endfor %}</ul>
 </section>
 {% endif %}
 {% endblock %}

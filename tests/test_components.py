@@ -6,7 +6,9 @@ from pathlib import Path
 from retrobox import designtokens as dt
 
 STATIC = Path(dt.__file__).parent / "static"
-CSS = "\n".join((STATIC / f).read_text("utf-8") for f in ("components.css", "patterns.css"))
+CSS = "\n".join((STATIC / f).read_text("utf-8") for f in ("components.css", "patterns.css", "layout.css"))
+# Unicos seletores de elemento permitidos (base do layout.css): so cor e fonte, nunca layout.
+BASE_ELEMENTS = {"html", "body", "a", "a:hover", "a:focus-visible", "code", "img"}
 BODY = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)  # sem comentarios
 DECLS = re.findall(r"([a-z-]+)\s*:\s*([^;{}]+);", BODY)
 PALETTES = set(dt.load()["primitive"]["color"])
@@ -46,7 +48,7 @@ def test_only_prefixed_class_selectors():
     for group in selectors:
         for sel in group.split(","):
             sel = sel.strip()
-            if not sel or re.fullmatch(r"\d+%|from|to", sel):
+            if not sel or re.fullmatch(r"\d+%|from|to", sel) or sel in BASE_ELEMENTS:
                 continue
             first = re.split(r"[\s>+~]", sel)[0]
             if not re.match(r"([a-z]+)?\.rb-", first):
@@ -77,3 +79,14 @@ def test_design_page_shows_components(tmp_path, monkeypatch, card):
     for cls in ("rb-btn--danger", "rb-field__error", "rb-badge--warning", "rb-tag", "rb-alert", "rb-table", "rb-pagination"):
         assert cls in r.text
     assert "/static/components.css" in r.text
+
+
+def test_base_elements_only_set_color_and_type():
+    layout = re.sub(r"/\*.*?\*/", "", (STATIC / "layout.css").read_text("utf-8"), flags=re.S)
+    allowed = {"margin", "font", "font-family", "font-size", "color", "background", "text-decoration-color",
+               "text-decoration-thickness", "text-underline-offset", "outline", "outline-offset", "overflow-wrap",
+               "max-width", "-webkit-text-size-adjust"}
+    for sel, body in [(m.group(1).strip(), m.group(2)) for m in re.finditer(r"([^{}]+)\{([^}]*)\}", layout)]:
+        if sel in BASE_ELEMENTS:
+            props = set(re.findall(r"([a-z-]+)\s*:", body))
+            assert props <= allowed, f"{sel} define layout/estilo demais: {props - allowed}"

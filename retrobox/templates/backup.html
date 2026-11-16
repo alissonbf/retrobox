@@ -1,19 +1,24 @@
 {% extends "base.html" %}
+{% import "_patterns.html" as p %}
 {% block title %}Backup · RetroBox{% endblock %}
 {% block content %}
-<section class="card">
-  <h2>Baixar backup</h2>
-  <p>Um <code>.zip</code> com tudo que não dá para baixar de novo: <strong>{{ count }} arquivos, {{ fmt_size(size) }}</strong>
-    (saves, states, listas de jogos, favoritos, recentes e configurações). ROMs e capas não entram.</p>
-  <a class="button" href="/backup/download">Baixar backup</a>
+{{ p.page_header("Backup", "Guarde o que não dá para baixar de novo: saves, states, listas e configurações.") }}
+<section class="rb-card rb-stack">
+  <h2 class="rb-h2">Baixar backup</h2>
+  <p>Um <code>.zip</code> com <strong>{{ count }} arquivos, {{ fmt_size(size) }}</strong>: saves, states, listas de jogos, favoritos,
+    recentes e configurações. ROMs e capas não entram.</p>
+  <div><a class="rb-btn" href="/backup/download">Baixar backup</a></div>
 </section>
 
-<section class="card">
-  <h2>Restaurar backup</h2>
-  <p class="muted">Envie um backup gerado pelo RetroBox. Você vê o que vai mudar antes de confirmar; os arquivos atuais vão para o backup do app.</p>
+<section class="rb-card">
+  <h2 class="rb-h2">Restaurar backup</h2>
+  <p class="rb-text-muted">Envie um backup gerado pelo RetroBox. Você vê o que vai mudar antes de confirmar; os arquivos atuais vão para o backup do app.</p>
   <form method="post" action="/backup/restore" enctype="multipart/form-data">
-    <label>Arquivo do backup <input type="file" name="file" accept=".zip" required></label>
-    <button type="submit">Revisar restauração</button>
+    <div class="rb-field">
+      <label class="rb-field__label" for="b-file">Arquivo do backup</label>
+      <input class="rb-input" id="b-file" type="file" name="file" accept=".zip" required>
+    </div>
+    <button type="submit" class="rb-btn rb-btn--secondary">Revisar restauração</button>
   </form>
 </section>
 {% endblock %}
