@@ -3,6 +3,8 @@ name = "retrobox-app"
 version = "0.1.0"
 description = "Webapp local para adicionar ROMs e capas ao cartao SD do R36S (clone HiChip, frontend icube)"
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
@@ -20,7 +22,7 @@ media = ["imageio-ffmpeg>=0.5"]
 testpaths = ["tests"]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

@@ -4,3 +4,30 @@ __pycache__/
 .pytest_cache/
 data/
 *.egg-info/
+build/
+dist/
+
+# Segredos e configuracao local (nunca versionar)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.local.json
+*.local.toml
+*.local.yaml
+*.local.yml
+config.local.*
+local_settings.*
+
+# Dumps e bancos locais
+*.sql
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+*.bak

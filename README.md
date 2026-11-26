@@ -114,3 +114,12 @@ Ao adicionar um jogo, saves, states, favoritos e recentes não são tocados.
 - PS1 com várias faixas (.cue + vários .bin): só a faixa 1 é usada.
 - `.7z`, `.chd`, `.pbp` não são aceitos.
 - Ainda não confirmado no aparelho se o `allfiles.lst` é regerado sozinho.
+
+## License
+
+Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE).
+
+Componentes de terceiros incluídos mantêm as licenças deles:
+
+- htmx 2.0.4 (`retrobox/static/vendor/`): Zero-Clause BSD, em `LICENSE-htmx.txt`.
+- Fontes Press Start 2P e Silkscreen (`retrobox/static/fonts/`): SIL Open Font License 1.1, em `OFL-*.txt`.
